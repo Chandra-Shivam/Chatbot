@@ -1,0 +1,133 @@
+import { useState, useRef, useCallback } from 'react';
+import { Camera, Send, Sparkles } from 'lucide-react';
+import { clsx } from 'clsx';
+import { useDropzone } from 'react-dropzone';
+import type { MessageCreate } from '../../types/message';
+
+interface MessageInputProps {
+  onSendMessage: (data: MessageCreate) => void;
+  onGenerateReplies: () => void;
+  onUploadScreenshot: (file: File) => void;
+  isGenerating: boolean;
+  disabled?: boolean;
+}
+
+export default function MessageInput({
+  onSendMessage,
+  onGenerateReplies,
+  onUploadScreenshot,
+  isGenerating,
+  disabled = false,
+}: MessageInputProps) {
+  const [text, setText] = useState('');
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const handleSend = useCallback(() => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    onSendMessage({ content: trimmed, role: 'outgoing', source: 'text' });
+    setText('');
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+    }
+  }, [text, onSendMessage]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setText(e.target.value);
+    const el = e.target;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  };
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.webp'] },
+    multiple: false,
+    noClick: true,
+    onDrop: (accepted) => {
+      if (accepted[0]) onUploadScreenshot(accepted[0]);
+    },
+  });
+
+  return (
+    <div
+      {...getRootProps()}
+      className={clsx(
+        'border-t border-slate-700 bg-slate-800 p-3 relative',
+        isDragActive && 'ring-2 ring-indigo-500/50',
+      )}
+    >
+      <input {...getInputProps()} />
+
+      {isDragActive && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-800/90 border-2 border-dashed border-indigo-500 rounded-lg m-2">
+          <div className="text-center text-indigo-400">
+            <Camera size={32} className="mx-auto mb-2" />
+            <p className="text-sm font-medium">Drop screenshot here</p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-end gap-2">
+        <button
+          onClick={() => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = (e) => {
+              const file = (e.target as HTMLInputElement).files?.[0];
+              if (file) onUploadScreenshot(file);
+            };
+            input.click();
+          }}
+          disabled={disabled}
+          className="p-2 text-slate-400 hover:text-slate-50 hover:bg-slate-700 rounded-lg transition-colors disabled:opacity-50"
+          title="Upload screenshot"
+        >
+          <Camera size={20} />
+        </button>
+
+        <textarea
+          ref={textareaRef}
+          value={text}
+          onChange={handleInput}
+          onKeyDown={handleKeyDown}
+          placeholder="Type a message..."
+          disabled={disabled}
+          rows={1}
+          className="flex-1 resize-none bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-50 placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition-colors disabled:opacity-50"
+        />
+
+        <button
+          onClick={handleSend}
+          disabled={disabled || !text.trim()}
+          className="p-2 text-slate-400 hover:text-slate-50 hover:bg-slate-700 rounded-lg transition-colors disabled:opacity-50"
+          title="Send message"
+        >
+          <Send size={20} />
+        </button>
+
+        <button
+          onClick={onGenerateReplies}
+          disabled={disabled || isGenerating}
+          className={clsx(
+            'flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all',
+            isGenerating
+              ? 'bg-indigo-500/50 text-indigo-200 cursor-wait'
+              : 'bg-indigo-500 hover:bg-indigo-400 text-white',
+          )}
+          title="Generate AI replies"
+        >
+          <Sparkles size={16} className={isGenerating ? 'animate-spin' : ''} />
+          {isGenerating ? 'Generating...' : 'Generate'}
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,8 +1,29 @@
-import { Plus, Settings, MessageSquare } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Plus, Settings, MessageSquare, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useConversationStore } from '../../stores/conversationStore';
+import { useUIStore } from '../../stores/uiStore';
+import { useConversations } from '../../hooks/useConversation';
+import ConversationCard from '../conversation/ConversationCard';
+import NewConversationModal from '../conversation/NewConversationModal';
+import LoadingSpinner from '../common/LoadingSpinner';
 
 export default function Sidebar() {
   const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const activeId = useConversationStore((s) => s.activeConversationId);
+  const setActiveConversation = useConversationStore((s) => s.setActiveConversation);
+  const modalOpen = useUIStore((s) => s.newConversationModalOpen);
+  const setModalOpen = useUIStore((s) => s.setNewConversationModalOpen);
+  const { data: conversations = [], isLoading } = useConversations();
+
+  const filtered = useMemo(
+    () =>
+      conversations.filter((c) =>
+        c.title.toLowerCase().includes(search.toLowerCase()),
+      ),
+    [conversations, search],
+  );
 
   return (
     <aside className="w-[280px] bg-slate-800 flex flex-col">
@@ -14,7 +35,10 @@ export default function Sidebar() {
 
       {/* New Conversation Button */}
       <div className="p-3">
-        <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg font-medium transition-colors">
+        <button
+          onClick={() => setModalOpen(true)}
+          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg font-medium transition-colors"
+        >
           <Plus size={18} />
           New Conversation
         </button>
@@ -22,16 +46,38 @@ export default function Sidebar() {
 
       {/* Search */}
       <div className="px-3 pb-3">
-        <input
-          type="text"
-          placeholder="Search conversations..."
-          className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-slate-50 placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition-colors"
-        />
+        <div className="relative">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search conversations..."
+            className="w-full pl-8 pr-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-slate-50 placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition-colors"
+          />
+        </div>
       </div>
 
       {/* Conversation List */}
-      <div className="flex-1 overflow-y-auto px-2">
-        <p className="text-center text-slate-400 text-sm mt-8">No conversations yet</p>
+      <div className="flex-1 overflow-y-auto px-2 space-y-0.5">
+        {isLoading ? (
+          <div className="flex justify-center mt-8">
+            <LoadingSpinner size={24} />
+          </div>
+        ) : filtered.length === 0 ? (
+          <p className="text-center text-slate-400 text-sm mt-8">
+            {search ? 'No matching conversations' : 'No conversations yet'}
+          </p>
+        ) : (
+          filtered.map((conv) => (
+            <ConversationCard
+              key={conv.id}
+              conversation={conv}
+              isActive={conv.id === activeId}
+              onClick={() => setActiveConversation(conv.id)}
+            />
+          ))
+        )}
       </div>
 
       {/* Settings */}
@@ -44,6 +90,8 @@ export default function Sidebar() {
           Settings
         </button>
       </div>
+
+      <NewConversationModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </aside>
   );
 }

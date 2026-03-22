@@ -1,0 +1,92 @@
+import { Sparkles } from 'lucide-react';
+import { useConversationStore } from '../../stores/conversationStore';
+import { useConversation, useUpdateConversation } from '../../hooks/useConversation';
+import { useSuggestions, useSelectSuggestion, useFeedback } from '../../hooks/useSuggestions';
+import SuggestionCard from './SuggestionCard';
+import AutoReplyToggle from './AutoReplyToggle';
+import ToneSelector from '../tone/ToneSelector';
+import GoalInput from '../tone/GoalInput';
+import LoadingSpinner from '../common/LoadingSpinner';
+
+export default function SuggestionPanel() {
+  const activeId = useConversationStore((s) => s.activeConversationId);
+  const suggestions = useConversationStore((s) => s.suggestions);
+  const isGenerating = useConversationStore((s) => s.isGenerating);
+
+  const { data: conversation } = useConversation(activeId);
+  useSuggestions(activeId);
+  const updateConversation = useUpdateConversation();
+  const selectSuggestion = useSelectSuggestion();
+  const feedback = useFeedback();
+
+  if (!activeId) {
+    return (
+      <div className="flex-1 flex items-center justify-center text-slate-400 p-4">
+        <p className="text-center text-sm">Select a conversation to see suggestions</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 flex flex-col min-h-0 p-4 space-y-4">
+      {/* Controls */}
+      <div className="space-y-3">
+        <ToneSelector
+          selectedToneId={conversation?.tone_profile_id ?? null}
+          onSelect={(id) =>
+            updateConversation.mutate({ id: activeId, data: { tone_profile_id: id } })
+          }
+        />
+        <GoalInput
+          goal={conversation?.goal ?? ''}
+          onSave={(goal) =>
+            updateConversation.mutate({ id: activeId, data: { goal } })
+          }
+        />
+        <AutoReplyToggle
+          enabled={conversation?.auto_reply_enabled ?? false}
+          onToggle={(enabled) =>
+            updateConversation.mutate({ id: activeId, data: { auto_reply_enabled: enabled } })
+          }
+        />
+      </div>
+
+      <div className="h-px bg-slate-700" />
+
+      {/* Suggestions list */}
+      <div className="flex-1 overflow-y-auto space-y-2">
+        {isGenerating ? (
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="rounded-lg bg-slate-700/50 p-3 animate-pulse">
+                <div className="h-4 bg-slate-600 rounded w-full mb-2" />
+                <div className="h-4 bg-slate-600 rounded w-3/4 mb-3" />
+                <div className="h-1.5 bg-slate-600 rounded w-full mb-1" />
+                <div className="h-1.5 bg-slate-600 rounded w-full" />
+              </div>
+            ))}
+          </div>
+        ) : suggestions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full text-slate-400">
+            <Sparkles size={32} className="mb-3 text-slate-600" />
+            <p className="text-sm text-center">Add a message to get suggestions</p>
+          </div>
+        ) : (
+          suggestions.map((s) => (
+            <SuggestionCard
+              key={s.id}
+              suggestion={s}
+              onSelect={(id) => selectSuggestion.mutate(id)}
+              onFeedback={(id, fb) => feedback.mutate({ id, feedback: fb })}
+            />
+          ))
+        )}
+        {isGenerating && suggestions.length > 0 && (
+          <div className="flex justify-center py-2">
+            <LoadingSpinner size={20} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
