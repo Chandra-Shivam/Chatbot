@@ -1,11 +1,13 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
 from app.config import get_settings
 from app.api.router import api_router
 from app.models.base import init_db
+from app.utils.exceptions import ChatAssistanceError
 
 
 @asynccontextmanager
@@ -34,6 +36,15 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @application.exception_handler(ChatAssistanceError)
+    async def chatassistance_error_handler(
+        request: Request, exc: ChatAssistanceError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.message},
+        )
 
     application.include_router(api_router, prefix="/api")
 
