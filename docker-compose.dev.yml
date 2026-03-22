@@ -1,0 +1,27 @@
+# Development overrides — use Ollama instead of vLLM (no GPU required)
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+version: "3.9"
+
+services:
+  # Override AI service to use Ollama (CPU-friendly)
+  ai-service:
+    image: ollama/ollama:latest
+    container_name: chatassist-ai-dev
+    ports:
+      - "8001:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    command: serve
+    deploy:
+      resources:
+        reservations:
+          devices: []
+
+  backend:
+    environment:
+      - AI_PROVIDER=ollama
+      - VLLM_BASE_URL=http://ai-service:11434/v1
+      - LOG_LEVEL=DEBUG
+
+volumes:
+  ollama_data:
