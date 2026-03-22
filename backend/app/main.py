@@ -1,13 +1,22 @@
+import traceback
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
+import structlog
+
 from app.config import get_settings
 from app.api.router import api_router
 from app.models.base import init_db
 from app.utils.exceptions import ChatAssistanceError
+from app.utils.middleware import (
+    RequestIdMiddleware,
+    RequestLoggingMiddleware,
+    ServerErrorMiddleware,
+)
 
 
 @asynccontextmanager
@@ -29,6 +38,8 @@ def create_app() -> FastAPI:
         redoc_url="/redoc" if settings.is_development else None,
     )
 
+    # Middleware stack (executed bottom-to-top, so order matters):
+    # 1. CORS — outermost, handles preflight
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -36,6 +47,12 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    # 2. Request ID — assigns a unique ID and binds it to structlog context
+    application.add_middleware(RequestIdMiddleware)
+    # 3. Request logging — logs method, path, status, and duration
+    application.add_middleware(RequestLoggingMiddleware)
+    # 4. Server error — catches unhandled exceptions, returns sanitized 500
+    application.add_middleware(ServerErrorMiddleware)
 
     @application.exception_handler(ChatAssistanceError)
     async def chatassistance_error_handler(
@@ -44,6 +61,22 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=exc.status_code,
             content={"detail": exc.message},
+        )
+
+    @application.exception_handler(Exception)
+    async def generic_exception_handler(
+        request: Request, exc: Exception
+    ) -> JSONResponse:
+        logger = structlog.get_logger("error")
+        logger.error(
+            "unhandled_exception",
+            path=str(request.url.path),
+            method=request.method,
+            traceback=traceback.format_exc(),
+        )
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "An internal server error occurred."},
         )
 
     application.include_router(api_router, prefix="/api")
