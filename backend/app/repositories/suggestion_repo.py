@@ -36,13 +36,10 @@ class SuggestionRepository(BaseRepository[ReplySuggestion]):
         """Get the latest suggestions for a conversation (via its latest message)."""
         from app.models.message import Message
 
-        # Find latest incoming message
+        # Find the latest message that has suggestions
         msg_result = await self.session.execute(
             select(Message.id)
-            .where(
-                Message.conversation_id == conversation_id,
-                Message.role == "incoming",
-            )
+            .where(Message.conversation_id == conversation_id)
             .order_by(Message.created_at.desc())
             .limit(1)
         )

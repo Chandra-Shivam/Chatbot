@@ -1,69 +1,35 @@
 """Base prompt templates for AI generation."""
 
-BASE_SYSTEM_TEMPLATE = """You are a conversation reply assistant. Your ONLY job is to help the user communicate effectively by generating reply suggestions.
+BASE_SYSTEM_TEMPLATE = """You are a conversation reply assistant. You help people craft perfect replies to messages they receive. You MUST generate reply suggestions as a JSON array and nothing else.
 
-IMPORTANT RULES:
-- Generate exactly {num_suggestions} different reply options
-- Each reply should feel natural and human-written
-- Match the tone profile specified below
-- Steer the conversation toward the user's goal naturally and gradually
-- Follow the user's content rules precisely
+TONE: {tone_name} — {tone_system_prompt}
+{tone_custom_instructions}"""
 
-TONE PROFILE: {tone_name}
-{tone_system_prompt}
-{tone_custom_instructions}
+BASE_USER_TEMPLATE = """I received this message and need help replying. Generate exactly {num_suggestions} different reply options.
 
-CONVERSATION GOAL:
-{goal}
+THEIR MESSAGE: "{incoming_message}"
 
+{recent_context}CONVERSATION GOAL: {goal}
 {content_filter_section}
-
-CONTEXT SUMMARY:
-{context_summary}
-
-RECENT MESSAGES:
-{recent_messages}
-
-INCOMING MESSAGE TO REPLY TO:
-{incoming_message}
-
 {analysis_section}
 
-Generate {num_suggestions} reply options. Format your response as a JSON array:
+Reply with ONLY a JSON array in this exact format, no other text:
 [
   {{
-    "reply": "The reply text",
-    "reasoning": "Brief explanation of why this reply advances the goal",
+    "reply": "Your suggested reply text here",
+    "reasoning": "Why this reply works",
     "tone_match": 8,
     "goal_alignment": 7
-  }},
-  ...
-]
-
-Only output the JSON array, no other text."""
+  }}
+]"""
 
 
-ANALYSIS_TEMPLATE = """Analyze the following message in the context of an ongoing conversation.
+ANALYSIS_TEMPLATE = """Analyze this message from a conversation. Return ONLY a JSON object.
 
-CONVERSATION CONTEXT:
-{context_summary}
+{context_info}MESSAGE TO ANALYZE: "{message}"
 
-RECENT MESSAGES:
-{recent_messages}
-
-MESSAGE TO ANALYZE:
-{message}
-
-Provide your analysis as a JSON object:
-{{
-  "sentiment": "positive|negative|neutral|mixed",
-  "intent": "A brief description of what the sender is trying to achieve",
-  "topics": ["topic1", "topic2"],
-  "confidence": 0.85,
-  "emotional_tone": "friendly|hostile|curious|flirty|formal|casual|anxious|excited"
-}}
-
-Only output the JSON object, no other text."""
+Return this exact JSON format:
+{{"sentiment": "positive", "intent": "what they want", "topics": ["topic1"], "confidence": 0.85, "emotional_tone": "friendly"}}"""
 
 
 SUMMARIZE_TEMPLATE = """Summarize the following conversation for context preservation. Focus on:

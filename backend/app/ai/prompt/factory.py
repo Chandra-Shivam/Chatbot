@@ -1,6 +1,11 @@
 """Prompt factory — builds complete prompts from conversation context and user preferences."""
 
-from app.ai.prompt.templates import BASE_SYSTEM_TEMPLATE, ANALYSIS_TEMPLATE, SUMMARIZE_TEMPLATE
+from app.ai.prompt.templates import (
+    BASE_SYSTEM_TEMPLATE,
+    BASE_USER_TEMPLATE,
+    ANALYSIS_TEMPLATE,
+    SUMMARIZE_TEMPLATE,
+)
 
 
 class PromptFactory:
@@ -21,8 +26,13 @@ class PromptFactory:
     ) -> list[dict[str, str]]:
         """Build a complete prompt for reply generation."""
 
-        # Format recent messages
+        # Build recent context
         messages_text = PromptFactory._format_messages(recent_messages)
+        recent_context = ""
+        if messages_text:
+            recent_context = f"RECENT CONVERSATION:\n{messages_text}\n\n"
+        if context_summary:
+            recent_context = f"CONTEXT: {context_summary}\n{recent_context}"
 
         # Build content filter section
         filter_section = ""
@@ -32,29 +42,32 @@ class PromptFactory:
 
         # Build analysis section
         analysis_section = ""
-        if ai_analysis:
+        if ai_analysis and ai_analysis.get("intent") not in (None, "unknown", "analysis_failed"):
             analysis_section = (
-                f"SENDER ANALYSIS:\n"
-                f"- Sentiment: {ai_analysis.get('sentiment', 'unknown')}\n"
-                f"- Intent: {ai_analysis.get('intent', 'unknown')}\n"
-                f"- Emotional tone: {ai_analysis.get('emotional_tone', 'unknown')}\n"
-                f"- Topics: {', '.join(ai_analysis.get('topics', []))}"
+                f"ANALYSIS: sentiment={ai_analysis.get('sentiment', 'unknown')}, "
+                f"intent={ai_analysis.get('intent', 'unknown')}, "
+                f"tone={ai_analysis.get('emotional_tone', 'unknown')}"
             )
 
         system_prompt = BASE_SYSTEM_TEMPLATE.format(
-            num_suggestions=num_suggestions,
             tone_name=tone_name,
             tone_system_prompt=tone_system_prompt,
-            tone_custom_instructions=tone_custom_instructions or "No additional instructions.",
-            goal=goal or "No specific goal set. Generate natural, contextually appropriate replies.",
-            content_filter_section=filter_section,
-            context_summary=context_summary or "No prior context available.",
-            recent_messages=messages_text or "No prior messages.",
+            tone_custom_instructions=tone_custom_instructions or "",
+        )
+
+        user_prompt = BASE_USER_TEMPLATE.format(
+            num_suggestions=num_suggestions,
             incoming_message=incoming_message,
+            recent_context=recent_context,
+            goal=goal or "Respond naturally and helpfully.",
+            content_filter_section=filter_section,
             analysis_section=analysis_section,
         )
 
-        return [{"role": "system", "content": system_prompt}]
+        return [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
 
     @staticmethod
     def build_analysis_prompt(
@@ -64,11 +77,15 @@ class PromptFactory:
     ) -> list[dict[str, str]]:
         """Build a prompt for sentiment/intent analysis."""
 
+        context_info = ""
         messages_text = PromptFactory._format_messages(recent_messages)
+        if context_summary:
+            context_info += f"CONTEXT: {context_summary}\n"
+        if messages_text:
+            context_info += f"RECENT MESSAGES:\n{messages_text}\n\n"
 
         prompt = ANALYSIS_TEMPLATE.format(
-            context_summary=context_summary or "No prior context.",
-            recent_messages=messages_text or "No prior messages.",
+            context_info=context_info,
             message=message,
         )
 

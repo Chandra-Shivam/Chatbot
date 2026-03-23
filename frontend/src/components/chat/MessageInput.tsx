@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { Camera, Send, Sparkles } from 'lucide-react';
+import { Camera, Send, Sparkles, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useDropzone } from 'react-dropzone';
 import type { MessageCreate } from '../../types/message';
@@ -20,17 +20,23 @@ export default function MessageInput({
   disabled = false,
 }: MessageInputProps) {
   const [text, setText] = useState('');
+  const [role, setRole] = useState<'incoming' | 'outgoing'>('incoming');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSend = useCallback(() => {
     const trimmed = text.trim();
     if (!trimmed) return;
-    onSendMessage({ content: trimmed, role: 'outgoing', source: 'text' });
+    const isIncoming = role === 'incoming';
+    onSendMessage({ content: trimmed, role, source: 'text' });
     setText('');
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
-  }, [text, onSendMessage]);
+    // Auto-generate suggestions when an incoming message is sent
+    if (isIncoming) {
+      setTimeout(() => onGenerateReplies(), 500);
+    }
+  }, [text, role, onSendMessage, onGenerateReplies]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -75,6 +81,20 @@ export default function MessageInput({
       )}
 
       <div className="flex items-end gap-2">
+        <button
+          onClick={() => setRole(role === 'incoming' ? 'outgoing' : 'incoming')}
+          disabled={disabled}
+          className={clsx(
+            'p-2 rounded-lg transition-colors text-xs font-bold min-w-[32px]',
+            role === 'incoming'
+              ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30'
+              : 'bg-blue-500/20 text-blue-400 hover:bg-blue-500/30',
+          )}
+          title={role === 'incoming' ? 'Incoming message (from them) — click to switch' : 'Outgoing message (from you) — click to switch'}
+        >
+          {role === 'incoming' ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}
+        </button>
+
         <button
           onClick={() => {
             const input = document.createElement('input');
