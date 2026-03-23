@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { DialogTitle } from '@headlessui/react';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
+import SelectDropdown from '../common/SelectDropdown';
 import { toneProfilesApi } from '../../api/toneProfiles';
 import { useCreateConversation } from '../../hooks/useConversation';
 import type { ToneProfile } from '../../types/tone';
@@ -72,18 +73,15 @@ export default function NewConversationModal({ open, onClose }: NewConversationM
 
         <div>
           <label className="block text-sm text-slate-400 mb-1">Tone Profile</label>
-          <select
+          <SelectDropdown
             value={toneProfileId}
-            onChange={(e) => setToneProfileId(e.target.value)}
-            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2.5 text-base text-slate-50 focus:outline-none focus:border-indigo-500 transition-colors"
-          >
-            <option value="" className="bg-white text-black">Select a tone...</option>
-            {tones.map((tone) => (
-              <option key={tone.id} value={tone.id} className="bg-white text-black">
-                {tone.name}
-              </option>
-            ))}
-          </select>
+            onChange={setToneProfileId}
+            placeholder="Select a tone..."
+            options={[
+              { value: '', label: 'None' },
+              ...tones.map((tone) => ({ value: tone.id, label: tone.name })),
+            ]}
+          />
         </div>
       </div>
 

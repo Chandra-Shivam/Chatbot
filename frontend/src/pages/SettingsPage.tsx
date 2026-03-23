@@ -9,6 +9,7 @@ import { useSettingsStore } from '../stores/settingsStore';
 import { useToastStore } from '../stores/toastStore';
 import { conversationsApi } from '../api/conversations';
 import Button from '../components/common/Button';
+import SelectDropdown from '../components/common/SelectDropdown';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import type { ToneProfile } from '../types/tone';
 
@@ -123,18 +124,15 @@ export default function SettingsPage() {
           <div className="space-y-4">
             <div>
               <label className={labelClass}>Default Tone</label>
-              <select
+              <SelectDropdown
                 value={defaultToneId ?? ''}
-                onChange={(e) => setDefaultToneId(e.target.value || null)}
-                className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2.5 text-base text-slate-50 focus:outline-none focus:border-indigo-500 transition-colors"
-              >
-                <option value="" className="bg-white text-black">None</option>
-                {tones.map((tone) => (
-                  <option key={tone.id} value={tone.id} className="bg-white text-black">
-                    {tone.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setDefaultToneId(val || null)}
+                placeholder="None"
+                options={[
+                  { value: '', label: 'None' },
+                  ...tones.map((tone) => ({ value: tone.id, label: tone.name })),
+                ]}
+              />
             </div>
             <div>
               <label className={labelClass}>
