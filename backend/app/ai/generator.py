@@ -104,20 +104,53 @@ class ReplyGenerator:
             yield token
 
     def _parse_suggestions(self, response: str, expected_count: int) -> list[dict]:
-        """Parse JSON response into suggestion dicts."""
+        """Parse JSON response into suggestion dicts. Handles truncated output."""
+        text = response.strip()
+
+        # Strip markdown code fences
+        if text.startswith("```"):
+            text = text.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+
+        # Find the JSON array
+        start = text.find("[")
+        if start == -1:
+            logger.warning("No JSON array found in response", raw=text[:200])
+            return [{"reply": text, "reasoning": "", "tone_match": 5.0, "goal_alignment": 5.0, "rank": 1}]
+
+        text = text[start:]
+
+        # Try to parse as-is first
         try:
-            # Try to extract JSON from the response (AI might include markdown)
-            text = response.strip()
-            if text.startswith("```"):
-                text = text.split("\n", 1)[1].rsplit("```", 1)[0].strip()
-
             suggestions = json.loads(text)
+            return self._extract_replies(suggestions, expected_count)
+        except json.JSONDecodeError:
+            pass
 
-            if not isinstance(suggestions, list):
-                raise ValueError("Expected a JSON array")
+        # Handle truncated JSON — try progressively closing brackets
+        for suffix in ["]", "}]", "\"}]", "\", \"tone_match\": 5, \"goal_alignment\": 5}]"]:
+            try:
+                suggestions = json.loads(text + suffix)
+                return self._extract_replies(suggestions, expected_count)
+            except json.JSONDecodeError:
+                continue
 
-            result = []
-            for i, s in enumerate(suggestions[:expected_count]):
+        # Last resort: extract individual objects with regex
+        import re
+        objects = re.findall(r'\{[^{}]*"reply"\s*:\s*"([^"]*)"[^{}]*\}', text)
+        if objects:
+            return [{"reply": obj, "reasoning": "", "tone_match": 5.0, "goal_alignment": 5.0, "rank": i + 1}
+                    for i, obj in enumerate(objects[:expected_count])]
+
+        logger.warning("Could not parse suggestions", raw=text[:200])
+        return [{"reply": text.strip("[]{}\" \n"), "reasoning": "", "tone_match": 5.0, "goal_alignment": 5.0, "rank": 1}]
+
+    @staticmethod
+    def _extract_replies(suggestions: list, expected_count: int) -> list[dict]:
+        if not isinstance(suggestions, list):
+            return [{"reply": str(suggestions), "reasoning": "", "tone_match": 5.0, "goal_alignment": 5.0, "rank": 1}]
+        result = []
+        for i, s in enumerate(suggestions[:expected_count]):
+            if isinstance(s, dict):
                 result.append({
                     "reply": s.get("reply", ""),
                     "reasoning": s.get("reasoning", ""),
@@ -125,15 +158,4 @@ class ReplyGenerator:
                     "goal_alignment": min(max(float(s.get("goal_alignment", 5)), 0), 10),
                     "rank": i + 1,
                 })
-            return result
-
-        except (json.JSONDecodeError, ValueError) as e:
-            logger.warning("Failed to parse suggestions JSON", error=str(e), raw=response[:200])
-            # Fallback: treat entire response as a single suggestion
-            return [{
-                "reply": response.strip(),
-                "reasoning": "Parsed as single reply (JSON parse failed)",
-                "tone_match": 5.0,
-                "goal_alignment": 5.0,
-                "rank": 1,
-            }]
+        return result or [{"reply": str(suggestions), "reasoning": "", "tone_match": 5.0, "goal_alignment": 5.0, "rank": 1}]
