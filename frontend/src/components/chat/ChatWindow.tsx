@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { MessageSquare } from 'lucide-react';
 import { useConversationStore } from '../../stores/conversationStore';
-import { useMessages, useCreateMessage, useUploadScreenshot } from '../../hooks/useConversation';
+import { useMessages, useCreateMessage } from '../../hooks/useConversation';
 import { useGenerateReplies } from '../../hooks/useSuggestions';
+import { useScreenshotCapture } from '../../hooks/useScreenshotCapture';
 import MessageBubble from './MessageBubble';
 import MessageInput from './MessageInput';
 import LoadingSpinner from '../common/LoadingSpinner';
@@ -17,8 +18,8 @@ export default function ChatWindow() {
   const setAutoReplyMessage = useConversationStore((s) => s.setAutoReplyMessage);
   const { isLoading } = useMessages(activeId);
   const createMessage = useCreateMessage(activeId);
-  const uploadScreenshot = useUploadScreenshot(activeId);
   const generateReplies = useGenerateReplies(activeId);
+  const { capture, isCapturing } = useScreenshotCapture(activeId);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,8 +71,9 @@ export default function ChatWindow() {
       <MessageInput
         onSendMessage={(data) => createMessage.mutate(data)}
         onGenerateReplies={() => generateReplies.mutate()}
-        onUploadScreenshot={(file) => uploadScreenshot.mutate(file)}
+        onScreenshotCapture={capture}
         isGenerating={isGenerating}
+        isCapturing={isCapturing}
         draftMessage={draftMessage}
         onDraftConsumed={() => setDraftMessage('')}
       />

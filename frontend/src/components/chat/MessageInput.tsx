@@ -1,14 +1,14 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Camera, Send, Sparkles, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { clsx } from 'clsx';
-import { useDropzone } from 'react-dropzone';
 import type { MessageCreate } from '../../types/message';
 
 interface MessageInputProps {
   onSendMessage: (data: MessageCreate) => void;
   onGenerateReplies: () => void;
-  onUploadScreenshot: (file: File) => void;
+  onScreenshotCapture: () => void;
   isGenerating: boolean;
+  isCapturing?: boolean;
   disabled?: boolean;
   draftMessage?: string;
   onDraftConsumed?: () => void;
@@ -17,8 +17,9 @@ interface MessageInputProps {
 export default function MessageInput({
   onSendMessage,
   onGenerateReplies,
-  onUploadScreenshot,
+  onScreenshotCapture,
   isGenerating,
+  isCapturing = false,
   disabled = false,
   draftMessage,
   onDraftConsumed,
@@ -27,13 +28,12 @@ export default function MessageInput({
   const [role, setRole] = useState<'incoming' | 'outgoing'>('incoming');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Populate input when a draft message is set (e.g. from "Use" button on suggestion)
+  // Populate input when a draft message is set
   useEffect(() => {
     if (draftMessage) {
       setText(draftMessage);
       setRole('outgoing');
       onDraftConsumed?.();
-      // Auto-resize textarea
       requestAnimationFrame(() => {
         if (textareaRef.current) {
           textareaRef.current.style.height = 'auto';
@@ -52,7 +52,6 @@ export default function MessageInput({
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
-    // Auto-generate suggestions when an incoming message is sent
     if (isIncoming) {
       setTimeout(() => onGenerateReplies(), 500);
     }
@@ -72,30 +71,18 @@ export default function MessageInput({
     el.style.height = Math.min(el.scrollHeight, 120) + 'px';
   };
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.webp'] },
-    multiple: false,
-    noClick: true,
-    onDrop: (accepted) => {
-      if (accepted[0]) onUploadScreenshot(accepted[0]);
-    },
-  });
-
   return (
-    <div
-      {...getRootProps()}
-      className={clsx(
-        'border-t border-slate-700 bg-slate-800 p-3 relative',
-        isDragActive && 'ring-2 ring-indigo-500/50',
-      )}
-    >
-      <input {...getInputProps()} />
-
-      {isDragActive && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-800/90 border-2 border-dashed border-indigo-500 rounded-lg m-2">
-          <div className="text-center text-indigo-400">
-            <Camera size={32} className="mx-auto mb-2" />
-            <p className="text-sm font-medium">Drop screenshot here</p>
+    <div className="border-t border-slate-700 bg-slate-800 p-3 relative">
+      {/* Screenshot capture overlay animation */}
+      {isCapturing && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-800/95 rounded-lg">
+          <div className="text-center">
+            <div className="relative mx-auto mb-3 w-12 h-12">
+              <Camera size={28} className="absolute inset-0 m-auto text-indigo-400 animate-pulse" />
+              <div className="absolute inset-0 border-2 border-indigo-500/50 rounded-full animate-ping" />
+            </div>
+            <p className="text-sm font-medium text-indigo-300">Reading screen...</p>
+            <p className="text-xs text-slate-400 mt-1">Extracting text &amp; generating reply</p>
           </div>
         </div>
       )}
@@ -116,19 +103,15 @@ export default function MessageInput({
         </button>
 
         <button
-          onClick={() => {
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = 'image/*';
-            input.onchange = (e) => {
-              const file = (e.target as HTMLInputElement).files?.[0];
-              if (file) onUploadScreenshot(file);
-            };
-            input.click();
-          }}
-          disabled={disabled}
-          className="p-2 text-slate-400 hover:text-slate-50 hover:bg-slate-700 rounded-lg transition-colors disabled:opacity-50"
-          title="Upload screenshot"
+          onClick={onScreenshotCapture}
+          disabled={disabled || isCapturing}
+          className={clsx(
+            'p-2 rounded-lg transition-colors',
+            isCapturing
+              ? 'text-indigo-400 bg-indigo-500/20'
+              : 'text-slate-400 hover:text-slate-50 hover:bg-slate-700 disabled:opacity-50',
+          )}
+          title="Capture screen &amp; generate reply"
         >
           <Camera size={20} />
         </button>

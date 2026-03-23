@@ -39,14 +39,42 @@ async def create_message(
     return MessageResponse.model_validate(msg)
 
 
-@router.post("/{conversation_id}/screenshot", response_model=ScreenshotUploadResponse)
+@router.post("/{conversation_id}/screenshot")
 async def upload_screenshot(
     conversation_id: UUID,
     file: UploadFile,
     db: AsyncSession = Depends(get_db),
-) -> ScreenshotUploadResponse:
-    # Placeholder — OCR integration will be added later
-    return ScreenshotUploadResponse(ocr_text="", parsed_messages=[])
+    settings: Settings = Depends(get_config),
+):
+    """Process screenshot: OCR → create incoming message → generate AI replies → discard image."""
+    from PIL import Image
+    import pytesseract
+    import io
+
+    # Read image into memory (never save to disk)
+    image_bytes = await file.read()
+    image = Image.open(io.BytesIO(image_bytes))
+
+    # OCR — extract text
+    ocr_text = pytesseract.image_to_string(image).strip()
+
+    if not ocr_text:
+        return {"ocr_text": "", "suggestions": [], "message": None}
+
+    # Create an incoming message from extracted text
+    msg_data = MessageCreate(content=ocr_text, role="incoming", source="screenshot")
+    msg = await message_service.add_message(db, conversation_id, msg_data)
+
+    # Generate AI reply suggestions
+    suggestions = await suggestion_service.generate_suggestions(
+        db, conversation_id, settings
+    )
+
+    return {
+        "ocr_text": ocr_text,
+        "message": MessageResponse.model_validate(msg),
+        "suggestions": [SuggestionResponse.model_validate(s) for s in suggestions],
+    }
 
 
 @router.post(
