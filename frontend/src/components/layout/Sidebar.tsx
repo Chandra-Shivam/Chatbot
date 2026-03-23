@@ -6,11 +6,13 @@ import { useUIStore } from '../../stores/uiStore';
 import { useConversations, useDeleteConversation } from '../../hooks/useConversation';
 import ConversationCard from '../conversation/ConversationCard';
 import NewConversationModal from '../conversation/NewConversationModal';
+import DeleteConfirmModal from '../conversation/DeleteConfirmModal';
 import LoadingSpinner from '../common/LoadingSpinner';
 
 export default function Sidebar() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const activeId = useConversationStore((s) => s.activeConversationId);
   const setActiveConversation = useConversationStore((s) => s.setActiveConversation);
   const modalOpen = useUIStore((s) => s.newConversationModalOpen);
@@ -18,10 +20,16 @@ export default function Sidebar() {
   const { data: conversations = [], isLoading } = useConversations();
   const deleteConversation = useDeleteConversation();
 
-  const handleDelete = (id: string) => {
-    if (window.confirm('Delete this conversation?')) {
-      deleteConversation.mutate(id);
-    }
+  const handleDeleteRequest = (id: string) => {
+    const conv = conversations.find((c) => c.id === id);
+    setDeleteTarget({ id, title: conv?.title ?? 'this conversation' });
+  };
+
+  const handleDeleteConfirm = () => {
+    if (!deleteTarget) return;
+    deleteConversation.mutate(deleteTarget.id, {
+      onSettled: () => setDeleteTarget(null),
+    });
   };
 
   const filtered = useMemo(
@@ -82,7 +90,7 @@ export default function Sidebar() {
               conversation={conv}
               isActive={conv.id === activeId}
               onClick={() => setActiveConversation(conv.id)}
-              onDelete={handleDelete}
+              onDelete={handleDeleteRequest}
             />
           ))
         )}
@@ -100,6 +108,13 @@ export default function Sidebar() {
       </div>
 
       <NewConversationModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      <DeleteConfirmModal
+        open={!!deleteTarget}
+        title={deleteTarget?.title ?? ''}
+        loading={deleteConversation.isPending}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => setDeleteTarget(null)}
+      />
     </aside>
   );
 }
