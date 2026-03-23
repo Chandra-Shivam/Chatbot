@@ -44,22 +44,15 @@ export function useGenerateReplies(conversationId: string | null) {
 }
 
 export function useSelectSuggestion() {
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => suggestionsApi.select(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['suggestions'] });
-    },
+    // Don't invalidate — suggestions persist until next generation
   });
 }
 
 export function useFeedback() {
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, feedback }: { id: string; feedback: FeedbackType }) =>
       suggestionsApi.feedback(id, feedback),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['suggestions'] });
-    },
   });
 }
