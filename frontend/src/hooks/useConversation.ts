@@ -59,6 +59,7 @@ export function useMessages(conversationId: string | null) {
       return data;
     },
     enabled: !!conversationId,
+    staleTime: 30_000, // cached for 30s — no refetch on every switch
   });
 }
 

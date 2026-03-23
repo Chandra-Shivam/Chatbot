@@ -6,11 +6,17 @@ import type { ReplySuggestion } from '../types/suggestion';
 interface ConversationState {
   conversations: Conversation[];
   activeConversationId: string | null;
+  // Per-conversation caches so switching is instant
+  messagesCache: Record<string, Message[]>;
+  suggestionsCache: Record<string, ReplySuggestion[]>;
+  generatingSet: Set<string>; // track which conversations are generating
+  draftMessage: string;
+  autoReplyMessage: string;
+
+  // Derived getters (computed from activeConversationId + caches)
   messages: Message[];
   suggestions: ReplySuggestion[];
   isGenerating: boolean;
-  draftMessage: string;
-  autoReplyMessage: string;
 
   setConversations: (conversations: Conversation[]) => void;
   setActiveConversation: (id: string | null) => void;
@@ -22,21 +28,75 @@ interface ConversationState {
   setAutoReplyMessage: (msg: string) => void;
 }
 
-export const useConversationStore = create<ConversationState>((set) => ({
+export const useConversationStore = create<ConversationState>((set, get) => ({
   conversations: [],
   activeConversationId: null,
-  messages: [],
-  suggestions: [],
-  isGenerating: false,
+  messagesCache: {},
+  suggestionsCache: {},
+  generatingSet: new Set(),
   draftMessage: '',
   autoReplyMessage: '',
 
+  // Derived values — always computed from active conversation
+  get messages() { return []; }, // placeholder, overridden below
+  get suggestions() { return []; },
+  get isGenerating() { return false; },
+
   setConversations: (conversations) => set({ conversations }),
-  setActiveConversation: (id) => set({ activeConversationId: id, messages: [], suggestions: [] }),
-  setMessages: (messages) => set({ messages }),
-  addMessage: (message) => set((state) => ({ messages: [...state.messages, message] })),
-  setSuggestions: (suggestions) => set({ suggestions }),
-  setIsGenerating: (isGenerating) => set({ isGenerating }),
+
+  setActiveConversation: (id) => {
+    const state = get();
+    set({
+      activeConversationId: id,
+      // Restore from cache instantly (empty array if never fetched)
+      messages: id ? (state.messagesCache[id] ?? []) : [],
+      suggestions: id ? (state.suggestionsCache[id] ?? []) : [],
+      isGenerating: id ? state.generatingSet.has(id) : false,
+      draftMessage: '',
+      autoReplyMessage: '',
+    });
+  },
+
+  setMessages: (messages) => {
+    const id = get().activeConversationId;
+    if (!id) return;
+    set((state) => ({
+      messages,
+      messagesCache: { ...state.messagesCache, [id]: messages },
+    }));
+  },
+
+  addMessage: (message) => {
+    const id = get().activeConversationId;
+    if (!id) return;
+    set((state) => {
+      const updated = [...state.messages, message];
+      return {
+        messages: updated,
+        messagesCache: { ...state.messagesCache, [id]: updated },
+      };
+    });
+  },
+
+  setSuggestions: (suggestions) => {
+    const id = get().activeConversationId;
+    if (!id) return;
+    set((state) => ({
+      suggestions,
+      suggestionsCache: { ...state.suggestionsCache, [id]: suggestions },
+    }));
+  },
+
+  setIsGenerating: (generating) => {
+    const id = get().activeConversationId;
+    if (!id) return;
+    set((state) => {
+      const newSet = new Set(state.generatingSet);
+      if (generating) newSet.add(id); else newSet.delete(id);
+      return { isGenerating: generating, generatingSet: newSet };
+    });
+  },
+
   setDraftMessage: (draftMessage) => set({ draftMessage }),
   setAutoReplyMessage: (autoReplyMessage) => set({ autoReplyMessage }),
 }));

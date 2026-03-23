@@ -14,6 +14,7 @@ export function useSuggestions(conversationId: string | null) {
       return data;
     },
     enabled: !!conversationId,
+    staleTime: 30_000,
   });
 }
 
@@ -29,7 +30,18 @@ export function useGenerateReplies(conversationId: string | null) {
       queryClient.invalidateQueries({ queryKey: ['suggestions', conversationId] });
     },
     onSettled: () => {
-      setIsGenerating(false);
+      // Only clear generating state if we're still on the same conversation
+      const currentId = useConversationStore.getState().activeConversationId;
+      if (currentId === conversationId) {
+        setIsGenerating(false);
+      } else {
+        // Remove from the generating set directly
+        useConversationStore.setState((state) => {
+          const newSet = new Set(state.generatingSet);
+          if (conversationId) newSet.delete(conversationId);
+          return { generatingSet: newSet };
+        });
+      }
     },
   });
 }
