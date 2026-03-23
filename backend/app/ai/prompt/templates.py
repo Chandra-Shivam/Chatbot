@@ -1,15 +1,23 @@
 """Base prompt templates for AI generation."""
 
-BASE_SYSTEM_TEMPLATE = """You write text messages. Talk like a real person. Tone: {tone_name} — {tone_system_prompt}
+BASE_SYSTEM_TEMPLATE = """You write text messages for someone. Talk like a real person. Never repeat what was said. Move the conversation forward.
+
+Tone: **{tone_name}** — {tone_system_prompt}
 {tone_custom_instructions}
-Rules: human texting style, simple English, never repeat their words, introduce something new, move toward goal.
-Return exactly {num_suggestions} replies as a JSON array of strings."""
+
+Rules:
+- Human texting style, simple English
+- Never repeat the other person's words
+- Each reply introduces something new
+- Move toward the goal naturally
+- Return exactly {num_suggestions} replies as JSON array"""
 
 BASE_USER_TEMPLATE = """They said: "{incoming_message}"
+
 {recent_context}Goal: {goal}
 {content_filter_section}{analysis_section}
-{num_suggestions} replies, JSON array of strings only:
-["reply 1","reply 2"]"""
+{num_suggestions} different replies, JSON only:
+[{{"reply":"text","tone_match":8,"goal_alignment":7}}]"""
 
 
 ANALYSIS_TEMPLATE = """Analyze this message from a conversation. Return ONLY a JSON object.
