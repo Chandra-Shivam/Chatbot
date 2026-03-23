@@ -56,19 +56,11 @@ async def generate_suggestions(
 
     incoming_content = latest.content
 
-    # 4. Create AI provider and components
+    # 4. Create AI provider and generator (skip separate analysis for speed)
     provider = get_ai_provider(settings)
-    analyzer = MessageAnalyzer(provider)
     generator = ReplyGenerator(provider)
 
-    # 5. Analyze the latest message
-    ai_analysis = await analyzer.analyze(
-        message=incoming_content,
-        recent_messages=formatted_msgs,
-        context_summary=conversation.context_summary,
-    )
-
-    # 6. Generate replies
+    # 5. Generate replies directly (analysis is now inline in the prompt)
     raw_suggestions = await generator.generate_replies(
         incoming_message=incoming_content,
         recent_messages=formatted_msgs,
@@ -78,9 +70,9 @@ async def generate_suggestions(
         goal=conversation.goal,
         context_summary=conversation.context_summary,
         content_filter=tone.content_filter,
-        ai_analysis=ai_analysis,
+        ai_analysis=None,
         temperature=tone.temperature,
-        max_tokens=tone.max_tokens,
+        max_tokens=min(tone.max_tokens, 256),
         top_p=tone.top_p,
         num_suggestions=settings.ai_num_suggestions,
     )

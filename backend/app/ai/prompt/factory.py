@@ -57,6 +57,7 @@ class PromptFactory:
             )
 
         system_prompt = BASE_SYSTEM_TEMPLATE.format(
+            num_suggestions=num_suggestions,
             tone_name=tone_name,
             tone_system_prompt=tone_system_prompt,
             tone_custom_instructions=tone_custom_instructions or "",

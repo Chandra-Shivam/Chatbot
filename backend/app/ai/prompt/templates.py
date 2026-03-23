@@ -1,27 +1,17 @@
 """Base prompt templates for AI generation."""
 
-BASE_SYSTEM_TEMPLATE = """You are a conversation reply assistant. You help people craft perfect replies to messages they receive. You MUST generate reply suggestions as a JSON array and nothing else.
+BASE_SYSTEM_TEMPLATE = """You are a reply assistant. Generate {num_suggestions} reply suggestions as a JSON array. Be concise — each reply should be 1-3 sentences max.
 
 TONE: {tone_name} — {tone_system_prompt}
 {tone_custom_instructions}"""
 
-BASE_USER_TEMPLATE = """I received this message and need help replying. Generate exactly {num_suggestions} different reply options.
+BASE_USER_TEMPLATE = """Reply to this message with {num_suggestions} options. Keep replies short and natural (1-3 sentences each).
 
-THEIR MESSAGE: "{incoming_message}"
-
-{recent_context}CONVERSATION GOAL: {goal}
-{content_filter_section}
-{analysis_section}
-
-Reply with ONLY a JSON array in this exact format, no other text:
-[
-  {{
-    "reply": "Your suggested reply text here",
-    "reasoning": "Why this reply works",
-    "tone_match": 8,
-    "goal_alignment": 7
-  }}
-]"""
+MESSAGE: "{incoming_message}"
+{recent_context}GOAL: {goal}
+{content_filter_section}{analysis_section}
+Respond with ONLY this JSON array:
+[{{"reply":"text","reasoning":"why","tone_match":8,"goal_alignment":7}}]"""
 
 
 ANALYSIS_TEMPLATE = """Analyze this message from a conversation. Return ONLY a JSON object.

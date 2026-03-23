@@ -2,6 +2,7 @@
 
 from typing import AsyncGenerator
 from openai import AsyncOpenAI
+import httpx
 
 from app.ai.providers.base import AIProvider
 from app.config import get_settings
@@ -18,15 +19,17 @@ class OllamaProvider(AIProvider):
         settings = get_settings()
         self.client = AsyncOpenAI(
             base_url=settings.vllm_base_url,
-            api_key="ollama",  # Ollama doesn't need a real key
+            api_key="ollama",
+            timeout=httpx.Timeout(60.0, connect=5.0),
         )
         self.model_name = settings.vllm_model_name
+        self._ollama_base = settings.vllm_base_url.replace("/v1", "")
 
     async def generate(
         self,
         messages: list[dict[str, str]],
         temperature: float = 0.7,
-        max_tokens: int = 512,
+        max_tokens: int = 256,
         top_p: float = 0.9,
     ) -> str:
         try:
