@@ -181,25 +181,31 @@ test.describe('ChatAssistance E2E — Full Feature Walkthrough', () => {
       
       await msgInput.fill('Hi, I wanted to discuss the consulting proposal you sent over.');
       await page.waitForTimeout(300);
-      await page.locator('button[title="Send message"]').click();
-      await page.waitForTimeout(1000);
+      await Promise.all([
+        page.waitForResponse(resp => resp.url().includes('/messages') && resp.ok(), { timeout: 5000 }),
+        page.locator('button[title="Send message"]').click(),
+      ]);
 
       // Send a second message
       await msgInput.fill('The budget looks reasonable but I have some concerns about the timeline.');
       await page.waitForTimeout(300);
-      await page.locator('button[title="Send message"]').click();
-      await page.waitForTimeout(1000);
+      await Promise.all([
+        page.waitForResponse(resp => resp.url().includes('/messages') && resp.ok(), { timeout: 5000 }),
+        page.locator('button[title="Send message"]').click(),
+      ]);
 
       // Send a third message
       await msgInput.fill('Can we discuss a phased approach instead?');
       await page.waitForTimeout(300);
-      await page.locator('button[title="Send message"]').click();
-      await page.waitForTimeout(1000);
+      await Promise.all([
+        page.waitForResponse(resp => resp.url().includes('/messages') && resp.ok(), { timeout: 5000 }),
+        page.locator('button[title="Send message"]').click(),
+      ]);
 
       // Verify messages appear in chat
       await expect(page.locator('text=consulting proposal').first()).toBeVisible({ timeout: 5000 });
-      await expect(page.locator('text=budget looks reasonable').first()).toBeVisible();
-      await expect(page.locator('text=phased approach').first()).toBeVisible();
+      await expect(page.locator('text=budget looks reasonable').first()).toBeVisible({ timeout: 5000 });
+      await expect(page.locator('text=phased approach').first()).toBeVisible({ timeout: 5000 });
     });
 
     // ─── SECTION 8: Verify suggestion panel is visible ───────────────
@@ -307,8 +313,10 @@ test.describe('ChatAssistance E2E — Full Feature Walkthrough', () => {
       const msgInput = page.locator('textarea[placeholder="Type a message..."]');
       if (await msgInput.isVisible({ timeout: 3000 }).catch(() => false)) {
         await msgInput.fill('What are the blockers for this sprint?');
-        await page.locator('button[title="Send message"]').click();
-        await page.waitForTimeout(1000);
+        await Promise.all([
+          page.waitForResponse(resp => resp.url().includes('/messages') && resp.ok(), { timeout: 5000 }),
+          page.locator('button[title="Send message"]').click(),
+        ]);
       }
     });
 
