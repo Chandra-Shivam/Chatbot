@@ -1,13 +1,12 @@
 import { clsx } from 'clsx';
-import { ThumbsUp, ThumbsDown, Pencil, MessageSquareReply } from 'lucide-react';
+import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import CopyButton from '../common/CopyButton';
 import type { ReplySuggestion, FeedbackType } from '../../types/suggestion';
 
 interface SuggestionCardProps {
   suggestion: ReplySuggestion;
-  onSelect: (id: string) => void;
+  onSend: (id: string, content: string) => void;
   onFeedback: (id: string, feedback: FeedbackType) => void;
-  onUseReply?: (id: string, content: string) => void;
 }
 
 function scoreColor(score: number): string {
@@ -16,18 +15,18 @@ function scoreColor(score: number): string {
   return 'bg-red-500';
 }
 
-export default function SuggestionCard({ suggestion, onSelect, onFeedback, onUseReply }: SuggestionCardProps) {
+export default function SuggestionCard({ suggestion, onSend, onFeedback }: SuggestionCardProps) {
+  const content = suggestion.edited_content ?? suggestion.content;
+
   return (
     <div
-      onClick={() => onSelect(suggestion.id)}
+      onClick={() => onSend(suggestion.id, content)}
       className={clsx(
-        'rounded-lg bg-slate-700/50 p-3 cursor-pointer transition-all hover:-translate-y-px hover:shadow-lg border-l-2',
+        'rounded-lg bg-slate-700/50 p-3 cursor-pointer transition-all hover:-translate-y-px hover:shadow-lg hover:bg-slate-700/80 border-l-2',
         suggestion.selected ? 'border-l-indigo-500' : 'border-l-transparent',
       )}
     >
-      <p className="text-sm text-slate-50 leading-relaxed mb-3">
-        {suggestion.edited_content ?? suggestion.content}
-      </p>
+      <p className="text-sm text-slate-50 leading-relaxed mb-3">{content}</p>
 
       {/* Score bars */}
       <div className="space-y-1.5 mb-3">
@@ -59,19 +58,7 @@ export default function SuggestionCard({ suggestion, onSelect, onFeedback, onUse
 
       {/* Action buttons */}
       <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-        {onUseReply && (
-          <button
-            onClick={() => onUseReply(suggestion.id, suggestion.edited_content ?? suggestion.content)}
-            className="px-2 py-1 text-xs font-medium bg-indigo-500/20 text-indigo-400 hover:bg-indigo-500/30 rounded transition-colors"
-            title="Use this reply"
-          >
-            <MessageSquareReply size={14} />
-          </button>
-        )}
-        <CopyButton text={suggestion.edited_content ?? suggestion.content} />
-        <button className="p-1.5 text-slate-400 hover:text-slate-50 transition-colors" title="Edit">
-          <Pencil size={14} />
-        </button>
+        <CopyButton text={content} />
         <button
           onClick={() => onFeedback(suggestion.id, suggestion.feedback === 'good' ? null : 'good')}
           className={clsx(

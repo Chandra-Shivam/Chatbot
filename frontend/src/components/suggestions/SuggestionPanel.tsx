@@ -14,7 +14,6 @@ export default function SuggestionPanel() {
   const suggestions = useConversationStore((s) => s.suggestions);
   const isGenerating = useConversationStore((s) => s.isGenerating);
   const messages = useConversationStore((s) => s.messages);
-  const setDraftMessage = useConversationStore((s) => s.setDraftMessage);
   const setAutoReplyMessage = useConversationStore((s) => s.setAutoReplyMessage);
   const prevSuggestionsRef = useRef<string[]>([]);
   const prevToneRef = useRef<string | null>(null);
@@ -53,8 +52,8 @@ export default function SuggestionPanel() {
     }
   }, [suggestions, conversation?.auto_reply_enabled, isGenerating]);
 
-  const handleUseReply = (id: string, content: string) => {
-    setDraftMessage(content);
+  const handleSendReply = (id: string, content: string) => {
+    setAutoReplyMessage(content);
     selectSuggestion.mutate(id);
   };
 
@@ -115,9 +114,8 @@ export default function SuggestionPanel() {
             <SuggestionCard
               key={s.id}
               suggestion={s}
-              onSelect={(id) => selectSuggestion.mutate(id)}
+              onSend={handleSendReply}
               onFeedback={(id, fb) => feedback.mutate({ id, feedback: fb })}
-              onUseReply={handleUseReply}
             />
           ))
         )}
