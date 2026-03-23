@@ -42,7 +42,7 @@ export default function AppShell() {
     return (
       <div className="flex flex-col h-screen bg-slate-900 text-slate-50">
         {/* Mobile Header */}
-        <header className="h-12 flex items-center justify-between px-4 border-b border-slate-700 bg-slate-800 shrink-0">
+        <header className="h-12 flex items-center justify-between px-4 border-b border-slate-700 bg-slate-800 shrink-0" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <h2 className="text-base font-semibold truncate">
             {mobileTab === 'conversations'
               ? 'Conversations'
@@ -69,7 +69,7 @@ export default function AppShell() {
         </div>
 
         {/* Bottom Tab Bar */}
-        <nav className="h-14 flex items-center justify-around border-t border-slate-700 bg-slate-800 shrink-0">
+        <nav className="flex items-center justify-around border-t border-slate-700 bg-slate-800 shrink-0" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
           <button
             onClick={() => setMobileTab('conversations')}
             className={clsx(

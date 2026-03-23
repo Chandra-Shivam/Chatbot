@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useConversationStore } from '../stores/conversationStore';
 import apiClient from '../api/client';
 
 /**
@@ -47,7 +46,6 @@ export function useScreenshotCapture(conversationId: string | null) {
         });
 
         // Grab a single frame from the stream
-        const track = stream.getVideoTracks()[0];
         const canvas = document.createElement('canvas');
         const video = document.createElement('video');
         video.srcObject = stream;

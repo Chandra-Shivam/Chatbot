@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 import { MessageSquare } from 'lucide-react';
 import { useConversationStore } from '../../stores/conversationStore';
 import { useMessages, useCreateMessage } from '../../hooks/useConversation';
