@@ -12,6 +12,7 @@ import LoadingSpinner from '../common/LoadingSpinner';
 export default function SuggestionPanel() {
   const activeId = useConversationStore((s) => s.activeConversationId);
   const suggestions = useConversationStore((s) => s.suggestions);
+  const streamingSuggestions = useConversationStore((s) => s.streamingSuggestions);
   const isGenerating = useConversationStore((s) => s.isGenerating);
   const messages = useConversationStore((s) => s.messages);
   const setAutoReplyMessage = useConversationStore((s) => s.setAutoReplyMessage);
@@ -94,7 +95,29 @@ export default function SuggestionPanel() {
 
       {/* Suggestions list */}
       <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
-        {isGenerating ? (
+        {isGenerating && streamingSuggestions && streamingSuggestions.length > 0 ? (
+          // Show streaming suggestions as they arrive
+          <>
+            {streamingSuggestions.map((s, i) => (
+              <SuggestionCard
+                key={`stream-${i}`}
+                suggestion={s}
+                onSend={handleSendReply}
+                onEdit={(content) => setDraftMessage(content)}
+                onFeedback={(id, fb) => feedback.mutate({ id, feedback: fb })}
+                isStreaming
+              />
+            ))}
+            {/* Skeleton for remaining suggestions */}
+            {streamingSuggestions.length < 2 && (
+              <div className="rounded-lg bg-slate-700/50 p-3 animate-pulse">
+                <div className="h-4 bg-slate-600 rounded w-full mb-2" />
+                <div className="h-4 bg-slate-600 rounded w-3/4 mb-3" />
+                <div className="h-1.5 bg-slate-600 rounded w-full mb-1" />
+              </div>
+            )}
+          </>
+        ) : isGenerating ? (
           <div className="space-y-2">
             {[1, 2].map((i) => (
               <div key={i} className="rounded-lg bg-slate-700/50 p-3 animate-pulse">
@@ -121,7 +144,7 @@ export default function SuggestionPanel() {
             />
           ))
         )}
-        {isGenerating && suggestions.length > 0 && (
+        {isGenerating && suggestions.length > 0 && !streamingSuggestions && (
           <div className="flex justify-center py-2">
             <LoadingSpinner size={20} />
           </div>

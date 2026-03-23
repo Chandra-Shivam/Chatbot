@@ -8,12 +8,14 @@ interface ConversationState {
   activeConversationId: string | null;
   messagesCache: Record<string, Message[]>;
   suggestionsCache: Record<string, ReplySuggestion[]>;
+  streamingSuggestionsCache: Record<string, ReplySuggestion[] | null>;
   generatingSet: Set<string>;
   draftMessage: string;
   autoReplyMessage: string;
 
   messages: Message[];
   suggestions: ReplySuggestion[];
+  streamingSuggestions: ReplySuggestion[] | null;
   isGenerating: boolean;
 
   setConversations: (conversations: Conversation[]) => void;
@@ -21,6 +23,8 @@ interface ConversationState {
   setMessages: (messages: Message[], conversationId?: string) => void;
   addMessage: (message: Message) => void;
   setSuggestions: (suggestions: ReplySuggestion[], conversationId?: string) => void;
+  setStreamingSuggestions: (suggestions: ReplySuggestion[] | null, conversationId?: string) => void;
+  updateStreamingSuggestion: (index: number, suggestion: ReplySuggestion, conversationId?: string) => void;
   setIsGenerating: (generating: boolean, conversationId?: string) => void;
   setDraftMessage: (msg: string) => void;
   setAutoReplyMessage: (msg: string) => void;
@@ -32,11 +36,13 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
   activeConversationId: null,
   messagesCache: {},
   suggestionsCache: {},
+  streamingSuggestionsCache: {},
   generatingSet: new Set(),
   draftMessage: '',
   autoReplyMessage: '',
   messages: [] as Message[],
   suggestions: [] as ReplySuggestion[],
+  streamingSuggestions: null as ReplySuggestion[] | null,
   isGenerating: false,
 
   setConversations: (conversations) => set({ conversations }),
@@ -83,6 +89,31 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
       ...(isActive ? { suggestions } : {}),
       suggestionsCache: { ...state.suggestionsCache, [id]: suggestions },
     }));
+  },
+
+  setStreamingSuggestions: (suggestions, conversationId?) => {
+    const id = conversationId ?? get().activeConversationId;
+    if (!id) return;
+    const isActive = id === get().activeConversationId;
+    set((state) => ({
+      ...(isActive ? { streamingSuggestions: suggestions } : {}),
+      streamingSuggestionsCache: { ...state.streamingSuggestionsCache, [id]: suggestions },
+    }));
+  },
+
+  updateStreamingSuggestion: (index, suggestion, conversationId?) => {
+    const id = conversationId ?? get().activeConversationId;
+    if (!id) return;
+    const isActive = id === get().activeConversationId;
+    set((state) => {
+      const current = state.streamingSuggestionsCache[id] ?? [];
+      const updated = [...current];
+      updated[index] = suggestion;
+      return {
+        ...(isActive ? { streamingSuggestions: updated } : {}),
+        streamingSuggestionsCache: { ...state.streamingSuggestionsCache, [id]: updated },
+      };
+    });
   },
 
   setIsGenerating: (generating, conversationId?) => {

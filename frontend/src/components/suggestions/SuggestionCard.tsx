@@ -8,6 +8,7 @@ interface SuggestionCardProps {
   onSend: (id: string, content: string) => void;
   onEdit: (content: string) => void;
   onFeedback: (id: string, feedback: FeedbackType) => void;
+  isStreaming?: boolean;
 }
 
 function scoreColor(score: number): string {
@@ -16,20 +17,27 @@ function scoreColor(score: number): string {
   return 'bg-red-500';
 }
 
-export default function SuggestionCard({ suggestion, onSend, onEdit, onFeedback }: SuggestionCardProps) {
+export default function SuggestionCard({ suggestion, onSend, onEdit, onFeedback, isStreaming }: SuggestionCardProps) {
   const content = suggestion.edited_content ?? suggestion.content;
 
   return (
     <div
-      onClick={() => onSend(suggestion.id, content)}
+      onClick={() => !isStreaming && onSend(suggestion.id, content)}
       className={clsx(
-        'rounded-lg bg-slate-700/50 p-3 cursor-pointer transition-all hover:-translate-y-px hover:shadow-lg hover:bg-slate-700/80 border-l-2',
-        suggestion.selected ? 'border-l-indigo-500' : 'border-l-transparent',
+        'rounded-lg bg-slate-700/50 p-3 transition-all border-l-2',
+        isStreaming
+          ? 'border-l-indigo-400 animate-pulse cursor-default'
+          : 'cursor-pointer hover:-translate-y-px hover:shadow-lg hover:bg-slate-700/80',
+        suggestion.selected ? 'border-l-indigo-500' : !isStreaming && 'border-l-transparent',
       )}
     >
-      <p className="text-sm text-slate-50 leading-relaxed mb-3">{content}</p>
+      <p className="text-sm text-slate-50 leading-relaxed mb-3">
+        {content}
+        {isStreaming && <span className="inline-block w-1.5 h-4 bg-indigo-400 ml-0.5 animate-pulse rounded-sm" />}
+      </p>
 
       {/* Score bars */}
+      {!isStreaming && (
       <div className="space-y-1.5 mb-3">
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-slate-400 w-16 shrink-0">Tone</span>
@@ -56,8 +64,10 @@ export default function SuggestionCard({ suggestion, onSend, onEdit, onFeedback 
           </span>
         </div>
       </div>
+      )}
 
       {/* Action buttons */}
+      {!isStreaming && (
       <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={() => onEdit(content)}
@@ -88,6 +98,7 @@ export default function SuggestionCard({ suggestion, onSend, onEdit, onFeedback 
           <ThumbsDown size={14} />
         </button>
       </div>
+      )}
     </div>
   );
 }

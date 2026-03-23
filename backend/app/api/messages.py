@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, UploadFile
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
@@ -91,3 +92,24 @@ async def generate_suggestions(
         db, conversation_id, settings
     )
     return [SuggestionResponse.model_validate(s) for s in suggestions]
+
+
+@router.post(
+    "/{conversation_id}/generate-stream",
+    tags=["Suggestions"],
+)
+async def generate_suggestions_stream(
+    conversation_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_config),
+):
+    """Stream suggestion generation as Server-Sent Events."""
+    return StreamingResponse(
+        suggestion_service.generate_suggestions_stream(db, conversation_id, settings),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
