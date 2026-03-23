@@ -55,6 +55,11 @@ class PromptFactory:
                 f"tone={ai_analysis.get('emotional_tone', 'unknown')}"
             )
 
+        # Build goal section — only include if there's an actual goal
+        goal_section = ""
+        if goal:
+            goal_section = f"Conversation goal: {goal}\n"
+
         system_prompt = BASE_SYSTEM_TEMPLATE.format(
             num_suggestions=num_suggestions,
             tone_name=tone_name,
@@ -66,7 +71,7 @@ class PromptFactory:
             num_suggestions=num_suggestions,
             incoming_message=incoming_message,
             recent_context=recent_context,
-            goal=goal or "Respond naturally and helpfully.",
+            goal_section=goal_section,
             content_filter_section=filter_section,
             analysis_section=analysis_section,
         )
