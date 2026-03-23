@@ -1,5 +1,4 @@
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions, Transition } from '@headlessui/react';
-import { Fragment } from 'react';
+import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
 import { ChevronDown, Check } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -33,41 +32,37 @@ export default function SelectDropdown({
           <ChevronDown size={16} className="text-slate-400 shrink-0" />
         </ListboxButton>
 
-        <Transition
-          as={Fragment}
-          leave="transition ease-in duration-100"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
+        <ListboxOptions
+          anchor="bottom start"
+          className="z-[200] w-[var(--button-width)] max-h-60 overflow-y-auto rounded-lg bg-slate-800 border border-slate-600 py-1 shadow-xl focus:outline-none [--anchor-gap:4px]"
         >
-          <ListboxOptions className="absolute z-[100] mt-1 w-full max-h-60 overflow-y-auto rounded-lg bg-slate-800 border border-slate-600 py-1 shadow-xl focus:outline-none">
-            {options.map((option) => (
-              <ListboxOption
-                key={option.value}
-                value={option.value}
-                className={({ focus, selected: sel }) =>
-                  clsx(
-                    'relative cursor-pointer select-none py-2.5 pl-10 pr-4 text-sm',
-                    focus ? 'bg-indigo-500/20 text-slate-50' : 'text-slate-300',
-                    sel && 'text-indigo-300',
-                  )
-                }
-              >
-                {({ selected: sel }) => (
-                  <>
-                    <span className={clsx('block truncate', sel ? 'font-medium' : 'font-normal')}>
-                      {option.label}
+          {options.map((option) => (
+            <ListboxOption
+              key={option.value || '__empty__'}
+              value={option.value}
+              className={({ focus, selected: sel }) =>
+                clsx(
+                  'relative cursor-pointer select-none py-2.5 pl-10 pr-4 text-sm',
+                  focus ? 'bg-indigo-500/20 text-slate-50' : 'text-slate-300',
+                  sel && 'text-indigo-300',
+                )
+              }
+            >
+              {({ selected: sel }) => (
+                <>
+                  <span className={clsx('block truncate', sel ? 'font-medium' : 'font-normal')}>
+                    {option.label}
+                  </span>
+                  {sel && (
+                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-indigo-400">
+                      <Check size={16} />
                     </span>
-                    {sel && (
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-indigo-400">
-                        <Check size={16} />
-                      </span>
-                    )}
-                  </>
-                )}
-              </ListboxOption>
-            ))}
-          </ListboxOptions>
-        </Transition>
+                  )}
+                </>
+              )}
+            </ListboxOption>
+          ))}
+        </ListboxOptions>
       </div>
     </Listbox>
   );
