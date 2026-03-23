@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useState, useRef, useEffect, useCallback } from 'react';
 
 export interface SelectOption {
   value: string;
@@ -14,60 +14,109 @@ interface SelectDropdownProps {
   placeholder?: string;
 }
 
+/**
+ * Hybrid select: native <select> on mobile (iOS/Android native pickers always work),
+ * custom styled dropdown on desktop.
+ */
 export default function SelectDropdown({
   value,
   onChange,
   options,
   placeholder = 'Select...',
 }: SelectDropdownProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
   const selected = options.find((o) => o.value === value);
 
-  // Close on outside click
+  return (
+    <div className="relative">
+      {/* Desktop: custom dropdown */}
+      <div className="hidden md:block">
+        <DesktopDropdown
+          value={value}
+          onChange={onChange}
+          options={options}
+          placeholder={placeholder}
+          selected={selected}
+        />
+      </div>
+      {/* Mobile: native select (iOS picker wheel, Android native picker) */}
+      <div className="block md:hidden">
+        <NativeSelect
+          value={value}
+          onChange={onChange}
+          options={options}
+          placeholder={placeholder}
+          selected={selected}
+        />
+      </div>
+    </div>
+  );
+}
+
+function NativeSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+  selected,
+}: SelectDropdownProps & { selected: SelectOption | undefined }) {
+  return (
+    <div className="relative">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2.5 text-base text-slate-50 focus:outline-none focus:border-indigo-500 transition-colors pr-10"
+        style={{ fontSize: '16px', color: selected ? '#f8fafc' : '#94a3b8' }}
+      >
+        {!selected && <option value="" disabled>{placeholder}</option>}
+        {options.map((option) => (
+          <option
+            key={option.value || '__empty__'}
+            value={option.value}
+            style={{ backgroundColor: '#1e293b', color: '#f8fafc' }}
+          >
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        size={16}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+      />
+    </div>
+  );
+}
+
+function DesktopDropdown({
+  value,
+  onChange,
+  options,
+  placeholder,
+  selected,
+}: SelectDropdownProps & { selected: SelectOption | undefined }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!isOpen) return;
-    const handler = (e: MouseEvent | TouchEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node) &&
-          dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+    const handler = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
     document.addEventListener('mousedown', handler);
-    document.addEventListener('touchstart', handler);
-    return () => {
-      document.removeEventListener('mousedown', handler);
-      document.removeEventListener('touchstart', handler);
-    };
+    return () => document.removeEventListener('mousedown', handler);
   }, [isOpen]);
 
-  // Position the dropdown using fixed positioning relative to button
-  const [pos, setPos] = useState({ top: 0, left: 0, width: 0 });
-  const updatePosition = useCallback(() => {
-    if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      setPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) updatePosition();
-  }, [isOpen, updatePosition]);
-
-  const handleSelect = (optionValue: string) => {
+  const handleSelect = useCallback((optionValue: string) => {
     onChange(optionValue);
     setIsOpen(false);
-  };
+  }, [onChange]);
 
   return (
-    <div ref={containerRef}>
+    <div ref={containerRef} className="relative">
       <button
-        ref={buttonRef}
         type="button"
-        onClick={() => { setIsOpen((o) => !o); }}
+        onClick={() => setIsOpen((o) => !o)}
         className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2.5 text-left text-base text-slate-50 focus:outline-none focus:border-indigo-500 transition-colors flex items-center justify-between gap-2"
       >
         <span className={clsx('truncate', !selected && 'text-slate-400')}>
@@ -77,11 +126,7 @@ export default function SelectDropdown({
       </button>
 
       {isOpen && (
-        <div
-          ref={dropdownRef}
-          style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width, zIndex: 9999 }}
-          className="max-h-60 overflow-y-auto rounded-lg bg-slate-800 border border-slate-600 py-1 shadow-2xl"
-        >
+        <div className="absolute z-[9999] mt-1 w-full max-h-60 overflow-y-auto rounded-lg bg-slate-800 border border-slate-600 py-1 shadow-2xl">
           {options.map((option) => {
             const isSelected = option.value === value;
             return (
@@ -90,8 +135,8 @@ export default function SelectDropdown({
                 type="button"
                 onClick={() => handleSelect(option.value)}
                 className={clsx(
-                  'w-full text-left relative cursor-pointer py-2.5 pl-10 pr-4 text-sm transition-colors',
-                  isSelected ? 'text-indigo-300 bg-indigo-500/10' : 'text-slate-300 active:bg-slate-700',
+                  'w-full text-left relative cursor-pointer py-2.5 pl-10 pr-4 text-sm transition-colors hover:bg-indigo-500/20',
+                  isSelected ? 'text-indigo-300 bg-indigo-500/10' : 'text-slate-300',
                 )}
               >
                 <span className={clsx('block truncate', isSelected ? 'font-medium' : 'font-normal')}>
