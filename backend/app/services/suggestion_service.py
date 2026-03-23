@@ -48,11 +48,11 @@ async def generate_suggestions(
     if tone is None:
         raise ValidationError("Conversation has no tone profile assigned")
 
-    # 2. Get recent messages (last 6 for good context)
+    # 2. Get recent messages
     recent_msgs = await msg_repo.get_recent(conversation_id)
     formatted_msgs = [
         {"role": m.role.value, "content": m.content} for m in recent_msgs
-    ][-6:]
+    ]
 
     # 3. Find the latest incoming message
     latest = await msg_repo.get_latest(conversation_id)
@@ -77,13 +77,13 @@ async def generate_suggestions(
         content_filter=tone.content_filter,
         ai_analysis=None,
         temperature=tone.temperature,
-        max_tokens=max(tone.max_tokens, 400),
+        max_tokens=max(tone.max_tokens, 300),
         top_p=tone.top_p,
         num_suggestions=settings.ai_num_suggestions,
     )
 
-    # 7. Rank replies (heuristic scoring + goal keyword matching)
-    ranked = ReplyRanker.rank_suggestions(raw_suggestions, goal=conversation.goal)
+    # 7. Rank replies
+    ranked = ReplyRanker.rank_suggestions(raw_suggestions)
 
     # 8. Clear old suggestions for this message, then store new ones
     await sug_repo.delete_for_message(latest.id)
@@ -128,14 +128,7 @@ async def generate_suggestions_stream(
     conversation_id: UUID,
     settings: Settings,
 ) -> AsyncGenerator[str, None]:
-    """Stream suggestion generation as SSE events.
-
-    Events:
-      data: {"type":"token","content":"..."} — raw token from model
-      data: {"type":"suggestion","index":0,"content":"..."} — parsed complete suggestion
-      data: {"type":"done","suggestions":[...]} — all done, includes stored suggestion objects
-      data: {"type":"error","message":"..."} — on failure
-    """
+    """Stream suggestion generation as SSE events."""
     conv_repo = ConversationRepository(db)
     msg_repo = MessageRepository(db)
     sug_repo = SuggestionRepository(db)
@@ -153,7 +146,7 @@ async def generate_suggestions_stream(
     recent_msgs = await msg_repo.get_recent(conversation_id)
     formatted_msgs = [
         {"role": m.role.value, "content": m.content} for m in recent_msgs
-    ][-6:]
+    ]
 
     latest = await msg_repo.get_latest(conversation_id)
     if latest is None:
@@ -163,9 +156,8 @@ async def generate_suggestions_stream(
     provider = get_ai_provider(settings)
     generator = ReplyGenerator(provider)
 
-    # Stream tokens and accumulate the full response
     full_text = ""
-    last_emitted: dict[int, str] = {}  # track last emitted content per suggestion index
+    last_emitted: dict[int, str] = {}
     try:
         async for token in generator.generate_replies_stream(
             incoming_message=latest.content,
@@ -178,13 +170,12 @@ async def generate_suggestions_stream(
             content_filter=tone.content_filter,
             ai_analysis=None,
             temperature=tone.temperature,
-            max_tokens=max(tone.max_tokens, 400),
+            max_tokens=max(tone.max_tokens, 300),
             top_p=tone.top_p,
             num_suggestions=settings.ai_num_suggestions,
         ):
             full_text += token
 
-            # Try to extract completed suggestions incrementally
             try:
                 trimmed = full_text.strip()
                 start = trimmed.find("[")
@@ -195,7 +186,7 @@ async def generate_suggestions_stream(
                             arr = json.loads(partial + suffix)
                             if isinstance(arr, list):
                                 for i, item in enumerate(arr):
-                                    text = item if isinstance(item, str) else item.get("reply", "")
+                                    text = item if isinstance(item, str) else (item.get("reply", "") if isinstance(item, dict) else "")
                                     if text and text != last_emitted.get(i):
                                         last_emitted[i] = text
                                         yield f"data: {json.dumps({'type': 'suggestion', 'index': i, 'content': text})}\n\n"
@@ -210,10 +201,9 @@ async def generate_suggestions_stream(
         yield f"data: {json.dumps({'type': 'error', 'message': str(e)})}\n\n"
         return
 
-    # Parse final result, rank, and store
     try:
         raw_suggestions = generator._parse_suggestions(full_text, settings.ai_num_suggestions)
-        ranked = ReplyRanker.rank_suggestions(raw_suggestions, goal=conversation.goal)
+        ranked = ReplyRanker.rank_suggestions(raw_suggestions)
         await sug_repo.delete_for_message(latest.id)
         stored = await sug_repo.create_batch(latest.id, ranked)
 
