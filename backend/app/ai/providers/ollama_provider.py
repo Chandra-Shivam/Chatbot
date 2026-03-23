@@ -1,7 +1,6 @@
-"""Ollama AI provider — for local development without GPU."""
+"""Ollama AI provider — optimized for low-latency local generation."""
 
 from typing import AsyncGenerator
-from openai import AsyncOpenAI
 import httpx
 
 from app.ai.providers.base import AIProvider
@@ -13,35 +12,44 @@ logger = get_logger(__name__)
 
 
 class OllamaProvider(AIProvider):
-    """AI provider using Ollama's OpenAI-compatible API (CPU-friendly)."""
+    """AI provider using Ollama's native API for maximum speed."""
 
     def __init__(self) -> None:
         settings = get_settings()
-        self.client = AsyncOpenAI(
-            base_url=settings.vllm_base_url,
-            api_key="ollama",
+        self._ollama_base = settings.vllm_base_url.replace("/v1", "")
+        self.model_name = settings.vllm_model_name
+        self._client = httpx.AsyncClient(
+            base_url=self._ollama_base,
             timeout=httpx.Timeout(60.0, connect=5.0),
         )
-        self.model_name = settings.vllm_model_name
-        self._ollama_base = settings.vllm_base_url.replace("/v1", "")
 
     async def generate(
         self,
         messages: list[dict[str, str]],
         temperature: float = 0.7,
-        max_tokens: int = 256,
+        max_tokens: int = 150,
         top_p: float = 0.9,
     ) -> str:
         try:
-            response = await self.client.chat.completions.create(
-                model=self.model_name,
-                messages=messages,  # type: ignore[arg-type]
-                temperature=temperature,
-                max_tokens=max_tokens,
-                top_p=top_p,
+            response = await self._client.post(
+                "/api/chat",
+                json={
+                    "model": self.model_name,
+                    "messages": messages,
+                    "stream": False,
+                    "options": {
+                        "temperature": temperature,
+                        "top_p": top_p,
+                        "num_predict": max_tokens,
+                        "num_ctx": 1024,
+                    },
+                    "keep_alive": -1,
+                },
             )
-            content = response.choices[0].message.content
-            if content is None:
+            response.raise_for_status()
+            data = response.json()
+            content = data.get("message", {}).get("content", "")
+            if not content:
                 raise AIServiceError("Ollama returned empty response")
             return content
         except AIServiceError:
@@ -54,33 +62,44 @@ class OllamaProvider(AIProvider):
         self,
         messages: list[dict[str, str]],
         temperature: float = 0.7,
-        max_tokens: int = 512,
+        max_tokens: int = 256,
         top_p: float = 0.9,
     ) -> AsyncGenerator[str, None]:
         try:
-            stream = await self.client.chat.completions.create(
-                model=self.model_name,
-                messages=messages,  # type: ignore[arg-type]
-                temperature=temperature,
-                max_tokens=max_tokens,
-                top_p=top_p,
-                stream=True,
-            )
-            async for chunk in stream:
-                if chunk.choices and chunk.choices[0].delta.content:
-                    yield chunk.choices[0].delta.content
+            async with self._client.stream(
+                "POST",
+                "/api/chat",
+                json={
+                    "model": self.model_name,
+                    "messages": messages,
+                    "stream": True,
+                    "options": {
+                        "temperature": temperature,
+                        "top_p": top_p,
+                        "num_predict": max_tokens,
+                        "num_ctx": 1024,
+                    },
+                    "keep_alive": -1,
+                },
+            ) as response:
+                async for line in response.aiter_lines():
+                    import json
+                    chunk = json.loads(line)
+                    if content := chunk.get("message", {}).get("content", ""):
+                        yield content
         except Exception as e:
             logger.error("Ollama streaming failed", error=str(e))
             raise AIServiceError(f"Ollama streaming failed: {e}") from e
 
     async def health_check(self) -> dict[str, str]:
         try:
-            models = await self.client.models.list()
-            model_ids = [m.id for m in models.data]
+            response = await self._client.get("/api/tags")
+            data = response.json()
+            model_names = [m["name"] for m in data.get("models", [])]
             return {
                 "status": "healthy",
                 "provider": "ollama",
-                "models": ", ".join(model_ids),
+                "models": ", ".join(model_names),
             }
         except Exception as e:
             return {

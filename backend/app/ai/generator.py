@@ -104,7 +104,7 @@ class ReplyGenerator:
             yield token
 
     def _parse_suggestions(self, response: str, expected_count: int) -> list[dict]:
-        """Parse JSON response into suggestion dicts. Handles truncated output."""
+        """Parse JSON response into suggestion dicts. Handles both string arrays and object arrays."""
         text = response.strip()
 
         # Strip markdown code fences
@@ -115,47 +115,48 @@ class ReplyGenerator:
         start = text.find("[")
         if start == -1:
             logger.warning("No JSON array found in response", raw=text[:200])
-            return [{"reply": text, "reasoning": "", "tone_match": 5.0, "goal_alignment": 5.0, "rank": 1}]
+            return [{"reply": text, "reasoning": "", "tone_match": 7.0, "goal_alignment": 7.0, "rank": 1}]
 
         text = text[start:]
 
         # Try to parse as-is first
+        parsed = None
         try:
-            suggestions = json.loads(text)
-            return self._extract_replies(suggestions, expected_count)
+            parsed = json.loads(text)
         except json.JSONDecodeError:
-            pass
+            # Handle truncated JSON
+            for suffix in ["\"]", "]", "\"}]", "}]"]:
+                try:
+                    parsed = json.loads(text + suffix)
+                    break
+                except json.JSONDecodeError:
+                    continue
 
-        # Handle truncated JSON — try progressively closing brackets
-        for suffix in ["]", "}]", "\"}]", "\", \"tone_match\": 5, \"goal_alignment\": 5}]"]:
-            try:
-                suggestions = json.loads(text + suffix)
-                return self._extract_replies(suggestions, expected_count)
-            except json.JSONDecodeError:
-                continue
+        if parsed and isinstance(parsed, list):
+            return self._extract_replies(parsed, expected_count)
 
-        # Last resort: extract individual objects with regex
+        # Last resort: extract quoted strings
         import re
-        objects = re.findall(r'\{[^{}]*"reply"\s*:\s*"([^"]*)"[^{}]*\}', text)
-        if objects:
-            return [{"reply": obj, "reasoning": "", "tone_match": 5.0, "goal_alignment": 5.0, "rank": i + 1}
-                    for i, obj in enumerate(objects[:expected_count])]
+        strings = re.findall(r'"([^"]{5,})"', text)
+        if strings:
+            return [{"reply": s, "reasoning": "", "tone_match": 7.0, "goal_alignment": 7.0, "rank": i + 1}
+                    for i, s in enumerate(strings[:expected_count])]
 
         logger.warning("Could not parse suggestions", raw=text[:200])
-        return [{"reply": text.strip("[]{}\" \n"), "reasoning": "", "tone_match": 5.0, "goal_alignment": 5.0, "rank": 1}]
+        return [{"reply": text.strip("[]{}\" \n"), "reasoning": "", "tone_match": 7.0, "goal_alignment": 7.0, "rank": 1}]
 
     @staticmethod
     def _extract_replies(suggestions: list, expected_count: int) -> list[dict]:
-        if not isinstance(suggestions, list):
-            return [{"reply": str(suggestions), "reasoning": "", "tone_match": 5.0, "goal_alignment": 5.0, "rank": 1}]
         result = []
         for i, s in enumerate(suggestions[:expected_count]):
-            if isinstance(s, dict):
+            if isinstance(s, str):
+                result.append({"reply": s, "reasoning": "", "tone_match": 7.0, "goal_alignment": 7.0, "rank": i + 1})
+            elif isinstance(s, dict):
                 result.append({
                     "reply": s.get("reply", ""),
                     "reasoning": s.get("reasoning", ""),
-                    "tone_match": min(max(float(s.get("tone_match", 5)), 0), 10),
-                    "goal_alignment": min(max(float(s.get("goal_alignment", 5)), 0), 10),
+                    "tone_match": min(max(float(s.get("tone_match", 7)), 0), 10),
+                    "goal_alignment": min(max(float(s.get("goal_alignment", 7)), 0), 10),
                     "rank": i + 1,
                 })
-        return result or [{"reply": str(suggestions), "reasoning": "", "tone_match": 5.0, "goal_alignment": 5.0, "rank": 1}]
+        return result or [{"reply": str(suggestions), "reasoning": "", "tone_match": 7.0, "goal_alignment": 7.0, "rank": 1}]
