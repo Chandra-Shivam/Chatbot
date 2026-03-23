@@ -16,7 +16,7 @@ export default function ToneSelector({ selectedToneId, onSelect }: ToneSelectorP
   });
 
   return (
-    <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+    <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1 pb-2" style={{ scrollbarWidth: 'thin' }}>
       {tones.map((tone) => {
         const isSelected = tone.id === selectedToneId;
         const colors = TONE_COLORS[tone.name] ?? { bg: 'bg-slate-500/20', text: 'text-slate-400' };

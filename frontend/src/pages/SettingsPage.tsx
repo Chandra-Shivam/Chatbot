@@ -178,14 +178,14 @@ export default function SettingsPage() {
                 >
                   <div
                     className={clsx(
-                      'relative w-10 h-5.5 rounded-full transition-colors',
+                      'relative w-9 h-5 rounded-full transition-colors',
                       filters[filter.key] ? 'bg-indigo-500' : 'bg-slate-600',
                     )}
                   >
                     <div
                       className={clsx(
-                        'absolute top-0.5 w-4.5 h-4.5 rounded-full bg-white transition-transform',
-                        filters[filter.key] ? 'translate-x-5' : 'translate-x-0.5',
+                        'absolute top-0.5 w-4 h-4 rounded-full bg-white transition-transform',
+                        filters[filter.key] ? 'translate-x-4' : 'translate-x-0.5',
                       )}
                     />
                   </div>

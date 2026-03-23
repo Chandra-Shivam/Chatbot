@@ -11,6 +11,10 @@ export default function ChatWindow() {
   const activeId = useConversationStore((s) => s.activeConversationId);
   const messages = useConversationStore((s) => s.messages);
   const isGenerating = useConversationStore((s) => s.isGenerating);
+  const draftMessage = useConversationStore((s) => s.draftMessage);
+  const setDraftMessage = useConversationStore((s) => s.setDraftMessage);
+  const autoReplyMessage = useConversationStore((s) => s.autoReplyMessage);
+  const setAutoReplyMessage = useConversationStore((s) => s.setAutoReplyMessage);
   const { isLoading } = useMessages(activeId);
   const createMessage = useCreateMessage(activeId);
   const uploadScreenshot = useUploadScreenshot(activeId);
@@ -20,6 +24,14 @@ export default function ChatWindow() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Handle auto-reply messages from SuggestionPanel
+  useEffect(() => {
+    if (autoReplyMessage && activeId) {
+      createMessage.mutate({ content: autoReplyMessage, role: 'outgoing', source: 'text' });
+      setAutoReplyMessage('');
+    }
+  }, [autoReplyMessage, activeId]);
 
   if (!activeId) {
     return (
@@ -60,6 +72,8 @@ export default function ChatWindow() {
         onGenerateReplies={() => generateReplies.mutate()}
         onUploadScreenshot={(file) => uploadScreenshot.mutate(file)}
         isGenerating={isGenerating}
+        draftMessage={draftMessage}
+        onDraftConsumed={() => setDraftMessage('')}
       />
     </div>
   );

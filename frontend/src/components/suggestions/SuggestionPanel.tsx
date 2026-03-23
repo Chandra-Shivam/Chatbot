@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useConversationStore } from '../../stores/conversationStore';
 import { useConversation, useUpdateConversation } from '../../hooks/useConversation';
@@ -12,12 +13,34 @@ export default function SuggestionPanel() {
   const activeId = useConversationStore((s) => s.activeConversationId);
   const suggestions = useConversationStore((s) => s.suggestions);
   const isGenerating = useConversationStore((s) => s.isGenerating);
+  const setDraftMessage = useConversationStore((s) => s.setDraftMessage);
+  const setAutoReplyMessage = useConversationStore((s) => s.setAutoReplyMessage);
+  const prevSuggestionsRef = useRef<string[]>([]);
 
   const { data: conversation } = useConversation(activeId);
   useSuggestions(activeId);
   const updateConversation = useUpdateConversation();
   const selectSuggestion = useSelectSuggestion();
   const feedback = useFeedback();
+
+  // Auto-reply: when new suggestions arrive and auto_reply is enabled, send the top one
+  useEffect(() => {
+    if (!conversation?.auto_reply_enabled || isGenerating || suggestions.length === 0) return;
+    const currentIds = suggestions.map((s) => s.id);
+    const prevIds = prevSuggestionsRef.current;
+    const isNew = currentIds.length > 0 && (prevIds.length === 0 || currentIds[0] !== prevIds[0]);
+    prevSuggestionsRef.current = currentIds;
+    if (isNew) {
+      const best = suggestions[0];
+      setAutoReplyMessage(best.content);
+      selectSuggestion.mutate(best.id);
+    }
+  }, [suggestions, conversation?.auto_reply_enabled, isGenerating]);
+
+  const handleUseReply = (id: string, content: string) => {
+    setDraftMessage(content);
+    selectSuggestion.mutate(id);
+  };
 
   if (!activeId) {
     return (
@@ -78,6 +101,7 @@ export default function SuggestionPanel() {
               suggestion={s}
               onSelect={(id) => selectSuggestion.mutate(id)}
               onFeedback={(id, fb) => feedback.mutate({ id, feedback: fb })}
+              onUseReply={handleUseReply}
             />
           ))
         )}

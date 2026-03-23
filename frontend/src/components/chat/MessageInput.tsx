@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { Camera, Send, Sparkles, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useDropzone } from 'react-dropzone';
@@ -10,6 +10,8 @@ interface MessageInputProps {
   onUploadScreenshot: (file: File) => void;
   isGenerating: boolean;
   disabled?: boolean;
+  draftMessage?: string;
+  onDraftConsumed?: () => void;
 }
 
 export default function MessageInput({
@@ -18,10 +20,28 @@ export default function MessageInput({
   onUploadScreenshot,
   isGenerating,
   disabled = false,
+  draftMessage,
+  onDraftConsumed,
 }: MessageInputProps) {
   const [text, setText] = useState('');
   const [role, setRole] = useState<'incoming' | 'outgoing'>('incoming');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Populate input when a draft message is set (e.g. from "Use" button on suggestion)
+  useEffect(() => {
+    if (draftMessage) {
+      setText(draftMessage);
+      setRole('outgoing');
+      onDraftConsumed?.();
+      // Auto-resize textarea
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.style.height = 'auto';
+          textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 120) + 'px';
+        }
+      });
+    }
+  }, [draftMessage]);
 
   const handleSend = useCallback(() => {
     const trimmed = text.trim();
@@ -134,7 +154,16 @@ export default function MessageInput({
         </button>
 
         <button
-          onClick={onGenerateReplies}
+          onClick={() => {
+            if (text.trim()) {
+              onSendMessage({ content: text.trim(), role: 'incoming', source: 'text' });
+              setText('');
+              if (textareaRef.current) textareaRef.current.style.height = 'auto';
+              setTimeout(() => onGenerateReplies(), 500);
+            } else {
+              onGenerateReplies();
+            }
+          }}
           disabled={disabled || isGenerating}
           className={clsx(
             'flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all',

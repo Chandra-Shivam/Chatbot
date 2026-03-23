@@ -93,5 +93,5 @@ development_status:
   # Epic 8: End-to-End Testing & Validation
   epic-8: in-progress
   8-1-app-runtime-setup-and-e2e-testing: done
-  8-2-install-ollama-fix-ai-pipeline: in-progress
+  8-2-install-ollama-fix-ai-pipeline: done
   epic-8-retrospective: optional

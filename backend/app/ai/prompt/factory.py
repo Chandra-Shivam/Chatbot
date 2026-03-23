@@ -29,10 +29,17 @@ class PromptFactory:
         # Build recent context
         messages_text = PromptFactory._format_messages(recent_messages)
         recent_context = ""
-        if messages_text:
-            recent_context = f"RECENT CONVERSATION:\n{messages_text}\n\n"
-        if context_summary:
-            recent_context = f"CONTEXT: {context_summary}\n{recent_context}"
+        if not messages_text and not context_summary:
+            recent_context = (
+                "IMPORTANT: This is the VERY FIRST message in the conversation. "
+                "There is NO prior history. Respond as if you are talking to this "
+                "person for the first time. Start fresh and build rapport gradually.\n\n"
+            )
+        else:
+            if messages_text:
+                recent_context = f"RECENT CONVERSATION:\n{messages_text}\n\n"
+            if context_summary:
+                recent_context = f"CONTEXT: {context_summary}\n{recent_context}"
 
         # Build content filter section
         filter_section = ""

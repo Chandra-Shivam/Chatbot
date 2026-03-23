@@ -42,8 +42,9 @@ export function useUpdateConversation() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: ConversationUpdate }) =>
       conversationsApi.update(id, data),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      queryClient.invalidateQueries({ queryKey: ['conversation', variables.id] });
     },
   });
 }

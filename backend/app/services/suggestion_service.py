@@ -88,7 +88,8 @@ async def generate_suggestions(
     # 7. Rank replies
     ranked = ReplyRanker.rank_suggestions(raw_suggestions)
 
-    # 8. Store suggestions in DB
+    # 8. Clear old suggestions for this message, then store new ones
+    await sug_repo.delete_for_message(latest.id)
     stored = await sug_repo.create_batch(latest.id, ranked)
     return stored
 

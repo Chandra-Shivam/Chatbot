@@ -3,7 +3,7 @@
 from typing import Sequence
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories.base import BaseRepository
@@ -74,6 +74,13 @@ class SuggestionRepository(BaseRepository[ReplySuggestion]):
     async def set_feedback(self, id: UUID, feedback: str) -> ReplySuggestion | None:
         """Set feedback (good/bad) on a suggestion."""
         return await self.update(id, feedback=feedback)
+
+    async def delete_for_message(self, message_id: UUID) -> None:
+        """Delete all suggestions for a given message."""
+        await self.session.execute(
+            delete(ReplySuggestion).where(ReplySuggestion.message_id == message_id)
+        )
+        await self.session.flush()
 
     async def create_batch(
         self,
