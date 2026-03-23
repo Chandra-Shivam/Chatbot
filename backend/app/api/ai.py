@@ -12,6 +12,13 @@ router = APIRouter()
 @router.get("/model-status")
 async def model_status(
     settings: Settings = Depends(get_config),
-) -> dict[str, str]:
+) -> dict:
     provider = get_ai_provider(settings)
-    return await provider.health_check()
+    health = await provider.health_check()
+    return {
+        "model_name": health.get("models", settings.vllm_model_name),
+        "provider": health.get("provider", settings.ai_provider),
+        "is_available": health.get("status") == "healthy",
+        "status": health.get("status", "unknown"),
+        "error": health.get("error"),
+    }
