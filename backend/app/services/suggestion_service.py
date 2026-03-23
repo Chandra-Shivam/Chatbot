@@ -77,7 +77,7 @@ async def generate_suggestions(
         content_filter=tone.content_filter,
         ai_analysis=None,
         temperature=tone.temperature,
-        max_tokens=min(tone.max_tokens, 150),
+        max_tokens=min(tone.max_tokens, 250),
         top_p=tone.top_p,
         num_suggestions=settings.ai_num_suggestions,
     )
@@ -178,7 +178,7 @@ async def generate_suggestions_stream(
             content_filter=tone.content_filter,
             ai_analysis=None,
             temperature=tone.temperature,
-            max_tokens=min(tone.max_tokens, 150),
+            max_tokens=min(tone.max_tokens, 250),
             top_p=tone.top_p,
             num_suggestions=settings.ai_num_suggestions,
         ):
