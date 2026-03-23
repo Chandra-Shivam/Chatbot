@@ -62,3 +62,6 @@ htmlcov/
 # Misc
 *.bak
 *.tmp
+e2e/test-results/
+node_modules/
+playwright-report/
