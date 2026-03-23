@@ -26,20 +26,19 @@ class PromptFactory:
     ) -> list[dict[str, str]]:
         """Build a complete prompt for reply generation."""
 
-        # Build recent context
+        # Build recent context — crucial for avoiding repetition
         messages_text = PromptFactory._format_messages(recent_messages)
         recent_context = ""
         if not messages_text and not context_summary:
             recent_context = (
-                "IMPORTANT: This is the VERY FIRST message in the conversation. "
-                "There is NO prior history. Respond as if you are talking to this "
-                "person for the first time. Start fresh and build rapport gradually.\n\n"
+                "NOTE: This is our FIRST interaction with this person. "
+                "No history. Start fresh, be natural, don't assume familiarity.\n\n"
             )
         else:
             if messages_text:
-                recent_context = f"RECENT CONVERSATION:\n{messages_text}\n\n"
+                recent_context = f"Our conversation so far (DON'T repeat any of this):\n{messages_text}\n\n"
             if context_summary:
-                recent_context = f"CONTEXT: {context_summary}\n{recent_context}"
+                recent_context = f"Background: {context_summary}\n{recent_context}"
 
         # Build content filter section
         filter_section = ""

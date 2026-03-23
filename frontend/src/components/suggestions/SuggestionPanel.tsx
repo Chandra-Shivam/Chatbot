@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useConversationStore } from '../../stores/conversationStore';
 import { useConversation, useUpdateConversation } from '../../hooks/useConversation';
-import { useSuggestions, useSelectSuggestion, useFeedback } from '../../hooks/useSuggestions';
+import { useSuggestions, useGenerateReplies, useSelectSuggestion, useFeedback } from '../../hooks/useSuggestions';
 import SuggestionCard from './SuggestionCard';
 import AutoReplyToggle from './AutoReplyToggle';
 import ToneSelector from '../tone/ToneSelector';
@@ -13,15 +13,27 @@ export default function SuggestionPanel() {
   const activeId = useConversationStore((s) => s.activeConversationId);
   const suggestions = useConversationStore((s) => s.suggestions);
   const isGenerating = useConversationStore((s) => s.isGenerating);
+  const messages = useConversationStore((s) => s.messages);
   const setDraftMessage = useConversationStore((s) => s.setDraftMessage);
   const setAutoReplyMessage = useConversationStore((s) => s.setAutoReplyMessage);
   const prevSuggestionsRef = useRef<string[]>([]);
+  const prevToneRef = useRef<string | null>(null);
 
   const { data: conversation } = useConversation(activeId);
   useSuggestions(activeId);
   const updateConversation = useUpdateConversation();
+  const generateReplies = useGenerateReplies(activeId);
   const selectSuggestion = useSelectSuggestion();
   const feedback = useFeedback();
+
+  // Auto-regenerate when tone changes (only if there are messages to generate from)
+  useEffect(() => {
+    const currentTone = conversation?.tone_profile_id ?? null;
+    if (prevToneRef.current && currentTone && prevToneRef.current !== currentTone && messages.length > 0 && !isGenerating) {
+      generateReplies.mutate();
+    }
+    prevToneRef.current = currentTone;
+  }, [conversation?.tone_profile_id]);
 
   // Auto-reply: when new suggestions arrive and auto_reply is enabled, send the top one
   useEffect(() => {
