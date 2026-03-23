@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { suggestionsApi } from '../api/suggestions';
 import { conversationsApi } from '../api/conversations';
@@ -6,42 +7,38 @@ import type { FeedbackType } from '../types/suggestion';
 
 export function useSuggestions(conversationId: string | null) {
   const setSuggestions = useConversationStore((s) => s.setSuggestions);
-  return useQuery({
+  const query = useQuery({
     queryKey: ['suggestions', conversationId],
-    queryFn: async () => {
-      const data = await suggestionsApi.list(conversationId!);
-      setSuggestions(data);
-      return data;
-    },
+    queryFn: () => suggestionsApi.list(conversationId!),
     enabled: !!conversationId,
     staleTime: 30_000,
   });
+
+  // Sync React Query data to Zustand on every data change (including cache hits)
+  useEffect(() => {
+    if (query.data && conversationId) {
+      setSuggestions(query.data, conversationId);
+    }
+  }, [query.data, conversationId]);
+
+  return query;
 }
 
 export function useGenerateReplies(conversationId: string | null) {
   const queryClient = useQueryClient();
-  const setIsGenerating = useConversationStore((s) => s.setIsGenerating);
   return useMutation({
     mutationFn: () => {
-      setIsGenerating(true);
+      // Use explicit conversation ID so it works even after switching away
+      useConversationStore.getState().setIsGenerating(true, conversationId!);
       return conversationsApi.generateReplies(conversationId!);
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      // Store returned suggestions directly in cache for the correct conversation
+      useConversationStore.getState().setSuggestions(data, conversationId!);
       queryClient.invalidateQueries({ queryKey: ['suggestions', conversationId] });
     },
     onSettled: () => {
-      // Only clear generating state if we're still on the same conversation
-      const currentId = useConversationStore.getState().activeConversationId;
-      if (currentId === conversationId) {
-        setIsGenerating(false);
-      } else {
-        // Remove from the generating set directly
-        useConversationStore.setState((state) => {
-          const newSet = new Set(state.generatingSet);
-          if (conversationId) newSet.delete(conversationId);
-          return { generatingSet: newSet };
-        });
-      }
+      useConversationStore.getState().setIsGenerating(false, conversationId!);
     },
   });
 }

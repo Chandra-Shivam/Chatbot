@@ -72,7 +72,7 @@ async def generate_suggestions(
         content_filter=tone.content_filter,
         ai_analysis=None,
         temperature=tone.temperature,
-        max_tokens=max(tone.max_tokens, 400),
+        max_tokens=max(tone.max_tokens, 300),
         top_p=tone.top_p,
         num_suggestions=settings.ai_num_suggestions,
     )

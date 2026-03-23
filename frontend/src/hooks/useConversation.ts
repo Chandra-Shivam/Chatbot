@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { conversationsApi } from '../api/conversations';
 import { messagesApi } from '../api/messages';
@@ -49,18 +50,35 @@ export function useUpdateConversation() {
   });
 }
 
+export function useDeleteConversation() {
+  const queryClient = useQueryClient();
+  const removeConversation = useConversationStore((s) => s.removeConversation);
+  return useMutation({
+    mutationFn: (id: string) => conversationsApi.delete(id),
+    onSuccess: (_data, id) => {
+      removeConversation(id);
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    },
+  });
+}
+
 export function useMessages(conversationId: string | null) {
   const setMessages = useConversationStore((s) => s.setMessages);
-  return useQuery({
+  const query = useQuery({
     queryKey: ['messages', conversationId],
-    queryFn: async () => {
-      const data = await messagesApi.list(conversationId!);
-      setMessages(data);
-      return data;
-    },
+    queryFn: () => messagesApi.list(conversationId!),
     enabled: !!conversationId,
-    staleTime: 30_000, // cached for 30s — no refetch on every switch
+    staleTime: 30_000,
   });
+
+  // Sync React Query data to Zustand on every data change (including cache hits)
+  useEffect(() => {
+    if (query.data && conversationId) {
+      setMessages(query.data, conversationId);
+    }
+  }, [query.data, conversationId]);
+
+  return query;
 }
 
 export function useCreateMessage(conversationId: string | null) {

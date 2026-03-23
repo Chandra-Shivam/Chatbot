@@ -3,7 +3,7 @@ import { Plus, Settings, MessageSquare, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useConversationStore } from '../../stores/conversationStore';
 import { useUIStore } from '../../stores/uiStore';
-import { useConversations } from '../../hooks/useConversation';
+import { useConversations, useDeleteConversation } from '../../hooks/useConversation';
 import ConversationCard from '../conversation/ConversationCard';
 import NewConversationModal from '../conversation/NewConversationModal';
 import LoadingSpinner from '../common/LoadingSpinner';
@@ -16,6 +16,13 @@ export default function Sidebar() {
   const modalOpen = useUIStore((s) => s.newConversationModalOpen);
   const setModalOpen = useUIStore((s) => s.setNewConversationModalOpen);
   const { data: conversations = [], isLoading } = useConversations();
+  const deleteConversation = useDeleteConversation();
+
+  const handleDelete = (id: string) => {
+    if (window.confirm('Delete this conversation?')) {
+      deleteConversation.mutate(id);
+    }
+  };
 
   const filtered = useMemo(
     () =>
@@ -75,6 +82,7 @@ export default function Sidebar() {
               conversation={conv}
               isActive={conv.id === activeId}
               onClick={() => setActiveConversation(conv.id)}
+              onDelete={handleDelete}
             />
           ))
         )}

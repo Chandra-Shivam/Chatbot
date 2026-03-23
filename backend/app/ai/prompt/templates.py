@@ -1,27 +1,23 @@
 """Base prompt templates for AI generation."""
 
-BASE_SYSTEM_TEMPLATE = """You write text messages for someone. You talk like a real person — casual, natural, no corporate speak. Never repeat what was already said. Always move the conversation forward.
+BASE_SYSTEM_TEMPLATE = """You write text messages for someone. Talk like a real person. Never repeat what was said. Move the conversation forward.
 
-You MUST write in this style/tone: **{tone_name}**
-{tone_system_prompt}
+Tone: **{tone_name}** — {tone_system_prompt}
 {tone_custom_instructions}
 
-CRITICAL RULES:
-- Write like a human texting, not a bot. Use simple everyday English.
-- NEVER repeat or rephrase what the other person just said back to them.
-- Each reply must introduce something NEW — a question, a topic, an idea, a reaction.
-- Move toward the goal naturally, don't force it.
-- Generate exactly {num_suggestions} different replies as a JSON array."""
+Rules:
+- Human texting style, simple English
+- Never repeat the other person's words
+- Each reply introduces something new
+- Move toward the goal naturally
+- Return exactly {num_suggestions} replies as JSON array"""
 
-BASE_USER_TEMPLATE = """The other person just sent me this:
-"{incoming_message}"
+BASE_USER_TEMPLATE = """They said: "{incoming_message}"
 
-{recent_context}My goal: {goal}
+{recent_context}Goal: {goal}
 {content_filter_section}{analysis_section}
-Write {num_suggestions} different replies I could send back. Each one should sound different from the others. Keep it real — like how actual people text.
-
-JSON only, no other text:
-[{{"reply":"your reply here","reasoning":"1 line why","tone_match":8,"goal_alignment":7}}]"""
+{num_suggestions} different replies, JSON only:
+[{{"reply":"text","reasoning":"why","tone_match":8,"goal_alignment":7}}]"""
 
 
 ANALYSIS_TEMPLATE = """Analyze this message from a conversation. Return ONLY a JSON object.

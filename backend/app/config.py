@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     vllm_model_name: str = "mistralai/Mistral-7B-Instruct-v0.3"
     ai_default_temperature: float = 0.7
     ai_default_max_tokens: int = 512
-    ai_num_suggestions: int = 3
+    ai_num_suggestions: int = 2
 
     # OCR
     ocr_engine: str = "paddleocr"

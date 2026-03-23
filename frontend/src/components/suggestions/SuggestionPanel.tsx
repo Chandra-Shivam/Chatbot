@@ -96,7 +96,7 @@ export default function SuggestionPanel() {
       <div className="flex-1 overflow-y-auto space-y-2">
         {isGenerating ? (
           <div className="space-y-2">
-            {[1, 2, 3].map((i) => (
+            {[1, 2].map((i) => (
               <div key={i} className="rounded-lg bg-slate-700/50 p-3 animate-pulse">
                 <div className="h-4 bg-slate-600 rounded w-full mb-2" />
                 <div className="h-4 bg-slate-600 rounded w-3/4 mb-3" />

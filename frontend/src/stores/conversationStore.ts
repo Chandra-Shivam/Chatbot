@@ -6,26 +6,25 @@ import type { ReplySuggestion } from '../types/suggestion';
 interface ConversationState {
   conversations: Conversation[];
   activeConversationId: string | null;
-  // Per-conversation caches so switching is instant
   messagesCache: Record<string, Message[]>;
   suggestionsCache: Record<string, ReplySuggestion[]>;
-  generatingSet: Set<string>; // track which conversations are generating
+  generatingSet: Set<string>;
   draftMessage: string;
   autoReplyMessage: string;
 
-  // Derived getters (computed from activeConversationId + caches)
   messages: Message[];
   suggestions: ReplySuggestion[];
   isGenerating: boolean;
 
   setConversations: (conversations: Conversation[]) => void;
   setActiveConversation: (id: string | null) => void;
-  setMessages: (messages: Message[]) => void;
+  setMessages: (messages: Message[], conversationId?: string) => void;
   addMessage: (message: Message) => void;
-  setSuggestions: (suggestions: ReplySuggestion[]) => void;
-  setIsGenerating: (generating: boolean) => void;
+  setSuggestions: (suggestions: ReplySuggestion[], conversationId?: string) => void;
+  setIsGenerating: (generating: boolean, conversationId?: string) => void;
   setDraftMessage: (msg: string) => void;
   setAutoReplyMessage: (msg: string) => void;
+  removeConversation: (id: string) => void;
 }
 
 export const useConversationStore = create<ConversationState>((set, get) => ({
@@ -36,7 +35,6 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
   generatingSet: new Set(),
   draftMessage: '',
   autoReplyMessage: '',
-
   messages: [] as Message[],
   suggestions: [] as ReplySuggestion[],
   isGenerating: false,
@@ -47,7 +45,6 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
     const state = get();
     set({
       activeConversationId: id,
-      // Restore from cache instantly (empty array if never fetched)
       messages: id ? (state.messagesCache[id] ?? []) : [],
       suggestions: id ? (state.suggestionsCache[id] ?? []) : [],
       isGenerating: id ? state.generatingSet.has(id) : false,
@@ -56,11 +53,12 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
     });
   },
 
-  setMessages: (messages) => {
-    const id = get().activeConversationId;
+  setMessages: (messages, conversationId?) => {
+    const id = conversationId ?? get().activeConversationId;
     if (!id) return;
+    const isActive = id === get().activeConversationId;
     set((state) => ({
-      messages,
+      ...(isActive ? { messages } : {}),
       messagesCache: { ...state.messagesCache, [id]: messages },
     }));
   },
@@ -77,25 +75,47 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
     });
   },
 
-  setSuggestions: (suggestions) => {
-    const id = get().activeConversationId;
+  setSuggestions: (suggestions, conversationId?) => {
+    const id = conversationId ?? get().activeConversationId;
     if (!id) return;
+    const isActive = id === get().activeConversationId;
     set((state) => ({
-      suggestions,
+      ...(isActive ? { suggestions } : {}),
       suggestionsCache: { ...state.suggestionsCache, [id]: suggestions },
     }));
   },
 
-  setIsGenerating: (generating) => {
-    const id = get().activeConversationId;
+  setIsGenerating: (generating, conversationId?) => {
+    const id = conversationId ?? get().activeConversationId;
     if (!id) return;
+    const isActive = id === get().activeConversationId;
     set((state) => {
       const newSet = new Set(state.generatingSet);
       if (generating) newSet.add(id); else newSet.delete(id);
-      return { isGenerating: generating, generatingSet: newSet };
+      return {
+        ...(isActive ? { isGenerating: generating } : {}),
+        generatingSet: newSet,
+      };
     });
   },
 
   setDraftMessage: (draftMessage) => set({ draftMessage }),
   setAutoReplyMessage: (autoReplyMessage) => set({ autoReplyMessage }),
+
+  removeConversation: (id) => {
+    set((state) => {
+      const { [id]: _m, ...restMessages } = state.messagesCache;
+      const { [id]: _s, ...restSuggestions } = state.suggestionsCache;
+      const newSet = new Set(state.generatingSet);
+      newSet.delete(id);
+      const isActive = id === state.activeConversationId;
+      return {
+        conversations: state.conversations.filter((c) => c.id !== id),
+        messagesCache: restMessages,
+        suggestionsCache: restSuggestions,
+        generatingSet: newSet,
+        ...(isActive ? { activeConversationId: null, messages: [], suggestions: [], isGenerating: false } : {}),
+      };
+    });
+  },
 }));
