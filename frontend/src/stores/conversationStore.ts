@@ -37,10 +37,9 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
   draftMessage: '',
   autoReplyMessage: '',
 
-  // Derived values — always computed from active conversation
-  get messages() { return []; }, // placeholder, overridden below
-  get suggestions() { return []; },
-  get isGenerating() { return false; },
+  messages: [] as Message[],
+  suggestions: [] as ReplySuggestion[],
+  isGenerating: false,
 
   setConversations: (conversations) => set({ conversations }),
 

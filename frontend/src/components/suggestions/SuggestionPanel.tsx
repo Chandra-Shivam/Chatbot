@@ -26,14 +26,18 @@ export default function SuggestionPanel() {
   const selectSuggestion = useSelectSuggestion();
   const feedback = useFeedback();
 
-  // Auto-regenerate when tone changes (only if there are messages to generate from)
+  const prevActiveIdRef = useRef<string | null>(null);
+
+  // Auto-regenerate when tone changes within the SAME conversation
   useEffect(() => {
     const currentTone = conversation?.tone_profile_id ?? null;
-    if (prevToneRef.current && currentTone && prevToneRef.current !== currentTone && messages.length > 0 && !isGenerating) {
+    const sameConversation = activeId === prevActiveIdRef.current;
+    if (sameConversation && prevToneRef.current && currentTone && prevToneRef.current !== currentTone && messages.length > 0 && !isGenerating) {
       generateReplies.mutate();
     }
     prevToneRef.current = currentTone;
-  }, [conversation?.tone_profile_id]);
+    prevActiveIdRef.current = activeId;
+  }, [conversation?.tone_profile_id, activeId]);
 
   // Auto-reply: when new suggestions arrive and auto_reply is enabled, send the top one
   useEffect(() => {
