@@ -15,6 +15,7 @@ export default function SuggestionPanel() {
   const isGenerating = useConversationStore((s) => s.isGenerating);
   const messages = useConversationStore((s) => s.messages);
   const setAutoReplyMessage = useConversationStore((s) => s.setAutoReplyMessage);
+  const setDraftMessage = useConversationStore((s) => s.setDraftMessage);
   const prevSuggestionsRef = useRef<string[]>([]);
   const prevToneRef = useRef<string | null>(null);
 
@@ -115,6 +116,7 @@ export default function SuggestionPanel() {
               key={s.id}
               suggestion={s}
               onSend={handleSendReply}
+              onEdit={(content) => setDraftMessage(content)}
               onFeedback={(id, fb) => feedback.mutate({ id, feedback: fb })}
             />
           ))

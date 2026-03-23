@@ -1,11 +1,12 @@
 import { clsx } from 'clsx';
-import { ThumbsUp, ThumbsDown } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, Pencil } from 'lucide-react';
 import CopyButton from '../common/CopyButton';
 import type { ReplySuggestion, FeedbackType } from '../../types/suggestion';
 
 interface SuggestionCardProps {
   suggestion: ReplySuggestion;
   onSend: (id: string, content: string) => void;
+  onEdit: (content: string) => void;
   onFeedback: (id: string, feedback: FeedbackType) => void;
 }
 
@@ -15,7 +16,7 @@ function scoreColor(score: number): string {
   return 'bg-red-500';
 }
 
-export default function SuggestionCard({ suggestion, onSend, onFeedback }: SuggestionCardProps) {
+export default function SuggestionCard({ suggestion, onSend, onEdit, onFeedback }: SuggestionCardProps) {
   const content = suggestion.edited_content ?? suggestion.content;
 
   return (
@@ -58,6 +59,13 @@ export default function SuggestionCard({ suggestion, onSend, onFeedback }: Sugge
 
       {/* Action buttons */}
       <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+        <button
+          onClick={() => onEdit(content)}
+          className="p-1.5 text-slate-400 hover:text-indigo-400 transition-colors"
+          title="Edit in message box"
+        >
+          <Pencil size={14} />
+        </button>
         <CopyButton text={content} />
         <button
           onClick={() => onFeedback(suggestion.id, suggestion.feedback === 'good' ? null : 'good')}
