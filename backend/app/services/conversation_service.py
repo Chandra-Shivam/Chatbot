@@ -77,6 +77,13 @@ async def delete_conversation(db: AsyncSession, conversation_id: UUID) -> None:
     await repo.archive(conversation_id)
 
 
+async def delete_all_conversations(db: AsyncSession) -> None:
+    repo = ConversationRepository(db)
+    convs = await repo.get_active()
+    for conv in convs:
+        await repo.archive(conv.id)
+
+
 async def search_conversations(
     db: AsyncSession,
     query: str,

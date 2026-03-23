@@ -1,9 +1,9 @@
 import { useState, useMemo } from 'react';
-import { Plus, Settings, MessageSquare, Search } from 'lucide-react';
+import { Plus, Settings, MessageSquare, Search, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useConversationStore } from '../../stores/conversationStore';
 import { useUIStore } from '../../stores/uiStore';
-import { useConversations, useDeleteConversation } from '../../hooks/useConversation';
+import { useConversations, useDeleteConversation, useDeleteAllConversations } from '../../hooks/useConversation';
 import ConversationCard from '../conversation/ConversationCard';
 import NewConversationModal from '../conversation/NewConversationModal';
 import DeleteConfirmModal from '../conversation/DeleteConfirmModal';
@@ -13,12 +13,14 @@ export default function Sidebar() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
   const activeId = useConversationStore((s) => s.activeConversationId);
   const setActiveConversation = useConversationStore((s) => s.setActiveConversation);
   const modalOpen = useUIStore((s) => s.newConversationModalOpen);
   const setModalOpen = useUIStore((s) => s.setNewConversationModalOpen);
   const { data: conversations = [], isLoading } = useConversations();
   const deleteConversation = useDeleteConversation();
+  const deleteAllConversations = useDeleteAllConversations();
 
   const handleDeleteRequest = (id: string) => {
     const conv = conversations.find((c) => c.id === id);
@@ -48,15 +50,24 @@ export default function Sidebar() {
         <h1 className="text-lg font-semibold">ChatAssistance</h1>
       </div>
 
-      {/* New Conversation Button */}
-      <div className="p-3">
+      {/* New Conversation + Delete All */}
+      <div className="p-3 flex gap-2">
         <button
           onClick={() => setModalOpen(true)}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg font-medium transition-colors"
+          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg font-medium transition-colors"
         >
           <Plus size={18} />
-          New Conversation
+          New Chat
         </button>
+        {conversations.length > 0 && (
+          <button
+            onClick={() => setDeleteAllOpen(true)}
+            className="flex items-center justify-center px-3 py-2.5 bg-slate-700 hover:bg-red-500/80 text-slate-400 hover:text-white rounded-lg transition-colors"
+            title="Delete all conversations"
+          >
+            <Trash2 size={18} />
+          </button>
+        )}
       </div>
 
       {/* Search */}
@@ -114,6 +125,17 @@ export default function Sidebar() {
         loading={deleteConversation.isPending}
         onConfirm={handleDeleteConfirm}
         onClose={() => setDeleteTarget(null)}
+      />
+      <DeleteConfirmModal
+        open={deleteAllOpen}
+        title={`all ${conversations.length} conversations`}
+        loading={deleteAllConversations.isPending}
+        onConfirm={() => {
+          deleteAllConversations.mutate(undefined, {
+            onSettled: () => setDeleteAllOpen(false),
+          });
+        }}
+        onClose={() => setDeleteAllOpen(false)}
       />
     </aside>
   );

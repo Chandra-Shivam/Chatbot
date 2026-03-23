@@ -62,6 +62,22 @@ export function useDeleteConversation() {
   });
 }
 
+export function useDeleteAllConversations() {
+  const queryClient = useQueryClient();
+  const setConversations = useConversationStore((s) => s.setConversations);
+  const setActiveConversation = useConversationStore((s) => s.setActiveConversation);
+  return useMutation({
+    mutationFn: () => conversationsApi.deleteAll(),
+    onSuccess: () => {
+      setConversations([]);
+      setActiveConversation(null);
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      queryClient.invalidateQueries({ queryKey: ['messages'] });
+      queryClient.invalidateQueries({ queryKey: ['suggestions'] });
+    },
+  });
+}
+
 export function useMessages(conversationId: string | null) {
   const setMessages = useConversationStore((s) => s.setMessages);
   const query = useQuery({

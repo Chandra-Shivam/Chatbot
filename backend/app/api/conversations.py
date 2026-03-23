@@ -68,6 +68,13 @@ async def delete_conversation(
     await conversation_service.delete_conversation(db, conversation_id)
 
 
+@router.delete("/", status_code=204)
+async def delete_all_conversations(
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    await conversation_service.delete_all_conversations(db)
+
+
 @router.get(
     "/{conversation_id}/suggestions",
     response_model=list[SuggestionResponse],

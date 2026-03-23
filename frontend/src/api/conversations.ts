@@ -16,6 +16,7 @@ export const conversationsApi = {
   create: (data: ConversationCreate) => apiClient.post<Conversation>('/conversations/', data).then(r => r.data),
   update: (id: string, data: ConversationUpdate) => apiClient.put<Conversation>(`/conversations/${id}`, data).then(r => r.data),
   delete: (id: string) => apiClient.delete(`/conversations/${id}`),
+  deleteAll: () => apiClient.delete('/conversations/'),
   generateReplies: (id: string) => apiClient.post(`/conversations/${id}/generate`).then(r => r.data),
 
   generateRepliesStream: (
