@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     app_name: str = "ChatAssistance"
     app_env: str = "development"
     log_level: str = "INFO"
-    cors_origins: str = "http://localhost:3000"
+    cors_origins: str = "http://localhost:3000,http://0.0.0.0:3000"
 
     # Database
     database_url: str = "postgresql+asyncpg://chatassist:password@localhost:5432/chatassistance"

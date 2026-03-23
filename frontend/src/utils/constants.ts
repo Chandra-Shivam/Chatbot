@@ -18,4 +18,4 @@ export const TONE_COLORS: Record<string, { bg: string; text: string }> = {
 };
 
 export const API_BASE_URL = '/api';
-export const WS_BASE_URL = 'ws://localhost:8000';
+export const WS_BASE_URL = `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`;

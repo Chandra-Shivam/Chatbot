@@ -54,7 +54,7 @@ export default function AppShell() {
         </header>
 
         {/* Mobile Content */}
-        <div className="flex-1 min-h-0 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-y-auto">
           <div className={clsx(mobileTab === 'conversations' ? 'block h-full' : 'hidden')}>
             <div className="h-full overflow-y-auto">
               <Sidebar />

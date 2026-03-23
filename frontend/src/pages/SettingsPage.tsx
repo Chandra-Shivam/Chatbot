@@ -125,11 +125,12 @@ export default function SettingsPage() {
               <select
                 value={defaultToneId ?? ''}
                 onChange={(e) => setDefaultToneId(e.target.value || null)}
-                className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-50 focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-base text-slate-50 focus:outline-none focus:border-indigo-500 transition-colors"
+                style={{ fontSize: '16px' }}
               >
-                <option value="">None</option>
+                <option value="" className="bg-white text-black">None</option>
                 {tones.map((tone) => (
-                  <option key={tone.id} value={tone.id}>
+                  <option key={tone.id} value={tone.id} className="bg-white text-black">
                     {tone.name}
                   </option>
                 ))}

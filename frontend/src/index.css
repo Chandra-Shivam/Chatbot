@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+/* Ensure select dropdown options are readable on all platforms (iOS/Android use native pickers) */
+option {
+  background-color: white;
+  color: black;
+}
+
+/* Prevent iOS zoom on input focus (requires font-size >= 16px) */
+@media (max-width: 767px) {
+  input, textarea, select {
+    font-size: 16px !important;
+  }
+}
