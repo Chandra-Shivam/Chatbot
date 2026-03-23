@@ -55,8 +55,7 @@ export default function NewConversationModal({ open, onClose }: NewConversationM
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Conversation title..."
-            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-base text-slate-50 placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition-colors"
-            style={{ fontSize: '16px' }}
+            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2.5 text-base text-slate-50 placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition-colors"
           />
         </div>
 
@@ -76,8 +75,7 @@ export default function NewConversationModal({ open, onClose }: NewConversationM
           <select
             value={toneProfileId}
             onChange={(e) => setToneProfileId(e.target.value)}
-            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-base text-slate-50 focus:outline-none focus:border-indigo-500 transition-colors appearance-none"
-            style={{ fontSize: '16px' }}
+            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2.5 text-base text-slate-50 focus:outline-none focus:border-indigo-500 transition-colors"
           >
             <option value="" className="bg-white text-black">Select a tone...</option>
             {tones.map((tone) => (

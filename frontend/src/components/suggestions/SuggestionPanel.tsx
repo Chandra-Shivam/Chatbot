@@ -67,9 +67,9 @@ export default function SuggestionPanel() {
   }
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 p-4 space-y-4">
-      {/* Controls */}
-      <div className="space-y-3">
+    <div className="flex-1 flex flex-col min-h-0 p-3 sm:p-4 gap-3 sm:gap-4">
+      {/* Controls — scrollable on small screens */}
+      <div className="space-y-3 shrink-0">
         <ToneSelector
           selectedToneId={conversation?.tone_profile_id ?? null}
           onSelect={(id) =>
@@ -90,10 +90,10 @@ export default function SuggestionPanel() {
         />
       </div>
 
-      <div className="h-px bg-slate-700" />
+      <div className="h-px bg-slate-700 shrink-0" />
 
       {/* Suggestions list */}
-      <div className="flex-1 overflow-y-auto space-y-2">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
         {isGenerating ? (
           <div className="space-y-2">
             {[1, 2].map((i) => (

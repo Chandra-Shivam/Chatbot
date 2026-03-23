@@ -6,6 +6,20 @@ option {
   color: black;
 }
 
+/* Native select elements: ensure visible on dark backgrounds across all platforms */
+select {
+  background-color: #0f172a;
+  color: #f8fafc;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
+  padding-right: 32px;
+}
+
 /* Prevent iOS zoom on input focus (requires font-size >= 16px) */
 @media (max-width: 767px) {
   input, textarea, select {
@@ -13,9 +27,17 @@ option {
   }
 }
 
-/* PWA: safe area insets for iOS notch and home indicator */
-html {
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+/* Use dvh for mobile viewport to account for browser chrome */
+html, body, #root {
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Prevent horizontal overflow on mobile */
+body {
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
 }
 
 /* PWA: prevent pull-to-refresh in standalone mode */
@@ -30,5 +52,26 @@ html {
   button, a, nav {
     -webkit-user-select: none;
     user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+/* Mobile touch: increase tap target size and remove tap highlight */
+@media (max-width: 767px) {
+  button, a, [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Smooth scrolling for all scrollable areas */
+.overflow-y-auto, .overflow-y-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Thin scrollbar for non-iOS (iOS hides scrollbars natively) */
+@supports (scrollbar-width: thin) {
+  .overflow-y-auto, .overflow-y-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #475569 transparent;
   }
 }

@@ -41,7 +41,7 @@ export default function Sidebar() {
   );
 
   return (
-    <aside className="w-full md:w-[280px] bg-slate-800 flex flex-col">
+    <aside className="w-full md:w-[280px] bg-slate-800 flex flex-col min-h-0 h-full">
       {/* Header */}
       <div className="h-14 flex items-center px-4 border-b border-slate-700">
         <MessageSquare size={20} className="text-indigo-500 mr-2" />

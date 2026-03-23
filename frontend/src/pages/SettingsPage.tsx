@@ -67,9 +67,9 @@ export default function SettingsPage() {
   const labelClass = 'block text-sm text-slate-400 mb-1.5';
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-50">
+    <div className="flex flex-col bg-slate-900 text-slate-50 overflow-hidden" style={{ height: '100dvh' }}>
       {/* Header */}
-      <header className="h-14 flex items-center gap-3 px-4 md:px-6 border-b border-slate-700 bg-slate-800 sticky top-0 z-10">
+      <header className="h-14 flex items-center gap-3 px-4 md:px-6 border-b border-slate-700 bg-slate-800 shrink-0 sticky top-0 z-10">
         <button
           onClick={() => navigate('/')}
           className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
@@ -79,7 +79,8 @@ export default function SettingsPage() {
         <h1 className="text-lg font-semibold">Settings</h1>
       </header>
 
-      <div className="max-w-2xl mx-auto p-4 md:p-8 space-y-6">
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-2xl mx-auto p-4 md:p-8 space-y-6 pb-8">
         {/* AI Model Section */}
         <section className={sectionClass}>
           <h2 className="text-base font-semibold mb-4">AI Model</h2>
@@ -125,8 +126,7 @@ export default function SettingsPage() {
               <select
                 value={defaultToneId ?? ''}
                 onChange={(e) => setDefaultToneId(e.target.value || null)}
-                className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-base text-slate-50 focus:outline-none focus:border-indigo-500 transition-colors"
-                style={{ fontSize: '16px' }}
+                className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2.5 text-base text-slate-50 focus:outline-none focus:border-indigo-500 transition-colors"
               >
                 <option value="" className="bg-white text-black">None</option>
                 {tones.map((tone) => (
@@ -210,6 +210,7 @@ export default function SettingsPage() {
             </Button>
           </div>
         </section>
+        </div>
       </div>
 
       <ConfirmDialog
