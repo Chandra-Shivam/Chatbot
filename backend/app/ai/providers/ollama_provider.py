@@ -27,7 +27,7 @@ class OllamaProvider(AIProvider):
         self,
         messages: list[dict[str, str]],
         temperature: float = 0.7,
-        max_tokens: int = 150,
+        max_tokens: int = 512,
         top_p: float = 0.9,
     ) -> str:
         try:
@@ -41,9 +41,8 @@ class OllamaProvider(AIProvider):
                         "temperature": temperature,
                         "top_p": top_p,
                         "num_predict": max_tokens,
-                        "num_ctx": 1024,
+                        "num_ctx": 2048,
                         "num_batch": 512,
-                        "repeat_penalty": 1.1,
                     },
                     "keep_alive": -1,
                 },
@@ -64,7 +63,7 @@ class OllamaProvider(AIProvider):
         self,
         messages: list[dict[str, str]],
         temperature: float = 0.7,
-        max_tokens: int = 256,
+        max_tokens: int = 512,
         top_p: float = 0.9,
     ) -> AsyncGenerator[str, None]:
         try:
@@ -79,9 +78,8 @@ class OllamaProvider(AIProvider):
                         "temperature": temperature,
                         "top_p": top_p,
                         "num_predict": max_tokens,
-                        "num_ctx": 1024,
+                        "num_ctx": 2048,
                         "num_batch": 512,
-                        "repeat_penalty": 1.1,
                     },
                     "keep_alive": -1,
                 },

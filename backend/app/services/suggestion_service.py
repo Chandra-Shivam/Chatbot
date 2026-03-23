@@ -48,11 +48,11 @@ async def generate_suggestions(
     if tone is None:
         raise ValidationError("Conversation has no tone profile assigned")
 
-    # 2. Get recent messages (limit to last 3 for speed)
+    # 2. Get recent messages (last 6 for good context)
     recent_msgs = await msg_repo.get_recent(conversation_id)
     formatted_msgs = [
         {"role": m.role.value, "content": m.content} for m in recent_msgs
-    ][-3:]
+    ][-6:]
 
     # 3. Find the latest incoming message
     latest = await msg_repo.get_latest(conversation_id)
@@ -77,7 +77,7 @@ async def generate_suggestions(
         content_filter=tone.content_filter,
         ai_analysis=None,
         temperature=tone.temperature,
-        max_tokens=min(tone.max_tokens, 250),
+        max_tokens=max(tone.max_tokens, 400),
         top_p=tone.top_p,
         num_suggestions=settings.ai_num_suggestions,
     )
@@ -153,7 +153,7 @@ async def generate_suggestions_stream(
     recent_msgs = await msg_repo.get_recent(conversation_id)
     formatted_msgs = [
         {"role": m.role.value, "content": m.content} for m in recent_msgs
-    ][-3:]
+    ][-6:]
 
     latest = await msg_repo.get_latest(conversation_id)
     if latest is None:
@@ -178,7 +178,7 @@ async def generate_suggestions_stream(
             content_filter=tone.content_filter,
             ai_analysis=None,
             temperature=tone.temperature,
-            max_tokens=min(tone.max_tokens, 250),
+            max_tokens=max(tone.max_tokens, 400),
             top_p=tone.top_p,
             num_suggestions=settings.ai_num_suggestions,
         ):
