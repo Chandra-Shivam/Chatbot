@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { DialogTitle } from '@headlessui/react';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
-import SelectDropdown from '../common/SelectDropdown';
 import { toneProfilesApi } from '../../api/toneProfiles';
 import { useCreateConversation } from '../../hooks/useConversation';
 import type { ToneProfile } from '../../types/tone';
@@ -19,7 +18,7 @@ export default function NewConversationModal({ open, onClose }: NewConversationM
   const [toneProfileId, setToneProfileId] = useState('');
   const createConversation = useCreateConversation();
 
-  const { data: tones = [] } = useQuery<ToneProfile[]>({
+  const { data: tones = [], isLoading: tonesLoading } = useQuery<ToneProfile[]>({
     queryKey: ['toneProfiles'],
     queryFn: toneProfilesApi.list,
   });
@@ -72,16 +71,38 @@ export default function NewConversationModal({ open, onClose }: NewConversationM
         </div>
 
         <div>
-          <label className="block text-sm text-slate-400 mb-1">Tone Profile</label>
-          <SelectDropdown
+          <label className="block text-sm text-slate-400 mb-1">
+            Tone Profile {tonesLoading ? '(loading...)' : `(${tones.length} available)`}
+          </label>
+          <select
             value={toneProfileId}
-            onChange={setToneProfileId}
-            placeholder="Select a tone..."
-            options={[
-              { value: '', label: 'None' },
-              ...tones.map((tone) => ({ value: tone.id, label: tone.name })),
-            ]}
-          />
+            onChange={(e) => setToneProfileId(e.target.value)}
+            style={{
+              width: '100%',
+              backgroundColor: '#0f172a',
+              color: '#f8fafc',
+              border: '1px solid #475569',
+              borderRadius: '0.5rem',
+              padding: '0.625rem 0.75rem',
+              fontSize: '16px',
+              WebkitAppearance: 'menulist',
+              MozAppearance: 'auto' as never,
+              appearance: 'auto' as never,
+            }}
+          >
+            <option value="" style={{ backgroundColor: '#1e293b', color: '#f8fafc' }}>
+              Select a tone...
+            </option>
+            {tones.map((tone) => (
+              <option
+                key={tone.id}
+                value={tone.id}
+                style={{ backgroundColor: '#1e293b', color: '#f8fafc' }}
+              >
+                {tone.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

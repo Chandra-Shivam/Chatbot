@@ -9,7 +9,6 @@ import { useSettingsStore } from '../stores/settingsStore';
 import { useToastStore } from '../stores/toastStore';
 import { conversationsApi } from '../api/conversations';
 import Button from '../components/common/Button';
-import SelectDropdown from '../components/common/SelectDropdown';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import type { ToneProfile } from '../types/tone';
 
@@ -123,16 +122,34 @@ export default function SettingsPage() {
           <h2 className="text-base font-semibold mb-4">Defaults</h2>
           <div className="space-y-4">
             <div>
-              <label className={labelClass}>Default Tone</label>
-              <SelectDropdown
+              <label className={labelClass}>Default Tone ({tones.length} available)</label>
+              <select
                 value={defaultToneId ?? ''}
-                onChange={(val) => setDefaultToneId(val || null)}
-                placeholder="None"
-                options={[
-                  { value: '', label: 'None' },
-                  ...tones.map((tone) => ({ value: tone.id, label: tone.name })),
-                ]}
-              />
+                onChange={(e) => setDefaultToneId(e.target.value || null)}
+                style={{
+                  width: '100%',
+                  backgroundColor: '#0f172a',
+                  color: '#f8fafc',
+                  border: '1px solid #475569',
+                  borderRadius: '0.5rem',
+                  padding: '0.625rem 0.75rem',
+                  fontSize: '16px',
+                  WebkitAppearance: 'menulist',
+                  MozAppearance: 'auto' as never,
+                  appearance: 'auto' as never,
+                }}
+              >
+                <option value="" style={{ backgroundColor: '#1e293b', color: '#f8fafc' }}>None</option>
+                {tones.map((tone) => (
+                  <option
+                    key={tone.id}
+                    value={tone.id}
+                    style={{ backgroundColor: '#1e293b', color: '#f8fafc' }}
+                  >
+                    {tone.name}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className={labelClass}>
