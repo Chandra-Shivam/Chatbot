@@ -82,8 +82,8 @@ async def generate_suggestions(
         num_suggestions=settings.ai_num_suggestions,
     )
 
-    # 7. Rank replies
-    ranked = ReplyRanker.rank_suggestions(raw_suggestions)
+    # 7. Rank replies (heuristic scoring + goal keyword matching)
+    ranked = ReplyRanker.rank_suggestions(raw_suggestions, goal=conversation.goal)
 
     # 8. Clear old suggestions for this message, then store new ones
     await sug_repo.delete_for_message(latest.id)
@@ -213,7 +213,7 @@ async def generate_suggestions_stream(
     # Parse final result, rank, and store
     try:
         raw_suggestions = generator._parse_suggestions(full_text, settings.ai_num_suggestions)
-        ranked = ReplyRanker.rank_suggestions(raw_suggestions)
+        ranked = ReplyRanker.rank_suggestions(raw_suggestions, goal=conversation.goal)
         await sug_repo.delete_for_message(latest.id)
         stored = await sug_repo.create_batch(latest.id, ranked)
 
