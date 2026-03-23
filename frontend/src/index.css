@@ -12,3 +12,23 @@ option {
     font-size: 16px !important;
   }
 }
+
+/* PWA: safe area insets for iOS notch and home indicator */
+html {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* PWA: prevent pull-to-refresh in standalone mode */
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* PWA: disable text selection on interactive elements for app-like feel */
+@media (display-mode: standalone) {
+  button, a, nav {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
